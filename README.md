@@ -7,7 +7,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Select a season from 2023 onward, a Grand Prix, and a completed session.
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
-- Use **Show Telemetry** to view speed, throttle, brake, engine RPM, and gear for the fastest recorded lap. Hover over one chart to highlight the same sample on the others.
+- Open **Telemetry** in the sidebar to view speed, throttle, brake, engine RPM, and gear for the fastest recorded lap. Hover over one chart to highlight the same sample on the others. Switch back to **Overview** for the session results.
 
 ![APEX Session Overview for the 2023 Singapore Grand Prix](docs/overview.png)
 
@@ -39,7 +39,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn backend.main:app --port 3000 --reload
 ```
 
-Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http://127.0.0.1:3000/docs). To see the telemetry, select **2023 → Singapore Grand Prix → Race** and click **Show Telemetry**.
+Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http://127.0.0.1:3000/docs). To see the telemetry, load **2023 → Singapore Grand Prix → Race** and open **Telemetry**.
 
 ## API
 

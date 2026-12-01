@@ -1,13 +1,30 @@
-import { prepareSpeedTrace, resetSpeedTrace } from "./telemetry.js";
+import { prepareTelemetry, resetTelemetry } from "./telemetry.js";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
 const session = get("session");
 const button = get("load");
+const overviewView = get("overview-view");
+const telemetryView = get("telemetry-view");
 const dash = "—";
 let events = [];
 let pending;
 let catalogueStale = false;
+let loadTelemetry;
+
+function showView(telemetry = false) {
+  get("session-overview").hidden = telemetry;
+  get("telemetry-panel").hidden = !telemetry;
+  (telemetry ? overviewView : telemetryView).removeAttribute("aria-current");
+  (telemetry ? telemetryView : overviewView).setAttribute("aria-current", "page");
+  write("view-location", telemetry ? "Workspace / Telemetry" : "Workspace / Overview");
+  write("view-title", telemetry ? "Fastest Lap Telemetry" : "Session Overview");
+  write("view-intro", telemetry
+    ? "Hover over a chart to highlight the same sample across all channels."
+    : "Explore timing, classification and conditions from historical Formula 1 sessions.");
+
+  if (telemetry) loadTelemetry();
+}
 
 function write(id, value) {
   get(id).textContent = value ?? dash;
@@ -127,7 +144,10 @@ function weather(row) {
 }
 
 function reset(message) {
-  resetSpeedTrace();
+  resetTelemetry();
+  loadTelemetry = undefined;
+  showView();
+  telemetryView.disabled = true;
   metrics();
   weather();
   classification([]);
@@ -198,7 +218,8 @@ async function loadSession() {
     write("context", [event?.meeting_name, data.session.session_name].filter(Boolean).join(" · "));
     write("location", event ? event.circuit_short_name + " · " + event.country_name : "Circuit unavailable");
     weather(data.weather);
-    prepareSpeedTrace(data.session.session_key, data.fastest_lap);
+    loadTelemetry = prepareTelemetry(data.session.session_key, data.fastest_lap);
+    telemetryView.disabled = !loadTelemetry;
     const messages = [...data.warnings];
     if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
     status(messages.join(" "), messages.length ? loadSession : null);
@@ -254,4 +275,6 @@ season.onchange = () => loadCatalogue();
 meeting.onchange = () => { sessions(); selectionChanged(); };
 session.onchange = selectionChanged;
 get("filters").onsubmit = (event) => { event.preventDefault(); loadSession(); };
+overviewView.onclick = () => showView();
+telemetryView.onclick = () => showView(true);
 loadCatalogue(true);

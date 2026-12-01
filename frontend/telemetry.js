@@ -1,7 +1,15 @@
-const panel = document.getElementById("speed-panel");
-const button = document.getElementById("show-speed");
-const status = document.getElementById("speed-status");
+const plots = document.getElementById("telemetry-charts");
+const retry = document.getElementById("telemetry-retry");
+const status = document.getElementById("telemetry-status");
 const charts = [];
+const channels = [
+  ["speed-chart", "speed_kmh", "Speed (km/h)", "#ff5555"],
+  ["throttle-chart", "throttle_pct", "Throttle (%)", "#55d9a1"],
+  ["brake-chart", "brake_raw", "Brake (source value)", "#ffbb55", { stepped: true }],
+  ["rpm-chart", "rpm", "Engine speed (RPM)", "#9caaff"],
+  ["gear-chart", "gear", "Gear", "#d77dff", { stepped: true, integerTicks: true }],
+];
+let pending;
 
 function clearCharts() {
   for (const chart of charts) chart.destroy();
@@ -30,21 +38,24 @@ function createTrace(canvasId, points, field, label, colour, { stepped = false, 
         borderWidth: 2,
         pointRadius: 0,
         pointHoverRadius: 5,
-        stepped: stepped || field === "brake_raw",
+        stepped,
       }],
     },
     options: {
       animation: false,
       maintainAspectRatio: false,
+      color: "#b3bfce",
+      plugins: { legend: { display: false } },
       interaction: { mode: "nearest", axis: "x", intersect: false },
       onHover: (_event, active) => highlightSample(active[0]?.index),
       scales: {
         x: {
           type: "linear",
           title: { display: true, text: "Elapsed time (s)" },
+          grid: { color: "#252a35" },
         },
         y: {
-          title: { display: true, text: label },
+          grid: { color: "#252a35" },
           ticks: integerTicks ? { precision: 0, stepSize: 1 } : {},
         },
       },
@@ -52,33 +63,34 @@ function createTrace(canvasId, points, field, label, colour, { stepped = false, 
   });
 }
 
-for (const id of ["speed-chart", "throttle-chart", "brake-chart", "rpm-chart", "gear-chart"]) {
+for (const [id] of channels) {
   document.getElementById(id).addEventListener("mouseleave", () => highlightSample());
 }
-let pending;
 
-export function resetSpeedTrace() {
+export function resetTelemetry() {
   pending?.abort();
+  pending = undefined;
   clearCharts();
-  button.onclick = null;
-  button.disabled = false;
+  plots.hidden = true;
+  retry.hidden = true;
+  retry.onclick = null;
   status.textContent = "";
-  panel.hidden = true;
 }
 
-export function prepareSpeedTrace(sessionKey, lap) {
+export function prepareTelemetry(sessionKey, lap) {
   if (!lap?.date_start) return;
 
   const driver = lap.driver?.name_acronym ?? "#" + lap.driver_number;
-  document.getElementById("speed-caption").textContent =
+  document.getElementById("telemetry-caption").textContent =
     driver + " · Lap " + lap.lap_number;
-  panel.hidden = false;
 
-  button.onclick = async () => {
+  let loaded = false;
+  async function load() {
+    if (loaded || pending) return;
     const controller = new AbortController();
     pending = controller;
-    button.disabled = true;
-    status.textContent = "Loading speed samples…";
+    retry.hidden = true;
+    status.textContent = "Loading telemetry…";
 
     try {
       if (!window.Chart) {
@@ -87,33 +99,36 @@ export function prepareSpeedTrace(sessionKey, lap) {
 
       const path = `/api/v1/sessions/${sessionKey}/drivers/${lap.driver_number}/laps/${lap.lap_number}/speed`;
       const response = await fetch(path, { signal: controller.signal });
-      if (!response.ok) throw new Error("Speed samples could not be loaded.");
+      if (!response.ok) throw new Error("Telemetry could not be loaded.");
 
       const data = await response.json();
       if (controller.signal.aborted) return;
 
-      clearCharts();
       if (!data.points.length) {
-        status.textContent = "No speed samples are available for this lap.";
+        loaded = true;
+        status.textContent = "No telemetry samples are available for this lap.";
         return;
       }
 
-      charts.push(
-        createTrace("speed-chart", data.points, "speed_kmh", "Speed (km/h)", "#ff5555"),
-        createTrace("throttle-chart", data.points, "throttle_pct", "Throttle (%)", "#55d9a1"),
-        createTrace("brake-chart", data.points, "brake_raw", "Brake (source value)", "#ffbb55"),
-        createTrace("rpm-chart", data.points, "rpm", "Engine speed (RPM)", "#9caaff"),
-        createTrace("gear-chart", data.points, "gear", "Gear", "#d77dff", {
-          stepped: true,
-          integerTicks: true,
-        }),
-      );
+      plots.hidden = false;
+      for (const [id, field, label, colour, options] of channels) {
+        charts.push(createTrace(id, data.points, field, label, colour, options));
+      }
+      loaded = true;
       status.textContent = data.points.length + " samples"
         + (data.stale ? " · Cached data" : "");
     } catch (error) {
-      if (!controller.signal.aborted) status.textContent = error.message;
+      if (!controller.signal.aborted) {
+        clearCharts();
+        plots.hidden = true;
+        status.textContent = error.message;
+        retry.hidden = false;
+      }
     } finally {
-      if (!controller.signal.aborted) button.disabled = false;
+      if (pending === controller) pending = undefined;
     }
-  };
+  }
+
+  retry.onclick = load;
+  return load;
 }

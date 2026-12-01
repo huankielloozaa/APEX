@@ -13,20 +13,21 @@
     <a class="brand" href="/"><span class="mark">▲</span><span>APEX<small>RACE ANALYTICS</small></span></a>
     <nav aria-label="Workspace">
       <small>WORKSPACE</small>
-      <a href="#overview" aria-current="page">Overview</a>
-      <button disabled>Race Replay</button><button disabled>Telemetry</button>
+      <button id="overview-view" type="button" aria-controls="session-overview" aria-current="page">Overview</button>
+      <button id="telemetry-view" type="button" aria-controls="telemetry-panel" disabled>Telemetry</button>
+      <button disabled>Race Replay</button>
       <button disabled>Driver Comparison</button><button disabled>Lap Analysis</button>
       <button disabled>Tyre Strategy</button><button disabled>Championship</button>
       <button disabled>Settings</button><small>More modules in development</small>
     </nav>
     <div class="version">HISTORICAL DATA · v0.1</div>
   </aside>
-  <main id="overview">
-    <header class="topbar"><span>Workspace / Overview</span><a href="https://openf1.org/docs/">● OpenF1</a></header>
+  <main>
+    <header class="topbar"><span id="view-location">Workspace / Overview</span><a href="https://openf1.org/docs/">● OpenF1</a></header>
     <div class="workspace">
       <div class="kicker">SESSION ANALYSIS</div>
-      <h1>Session Overview</h1>
-      <p class="intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
+      <h1 id="view-title">Session Overview</h1>
+      <p class="intro" id="view-intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
       <form id="filters" class="card filters">
         <label>SEASON<select id="season"></select></label>
         <label>GRAND PRIX<select id="meeting" disabled></select></label>
@@ -35,36 +36,36 @@
       </form>
       <div id="status" role="status" hidden></div>
       <section id="metrics" class="metrics" aria-label="Session metrics"></section>
-      <section class="card" id="speed-panel" hidden>
-  <header>
-    <h2>Fastest Lap Telemetry</h2>
-    <p id="speed-caption"></p>
-    <button class="primary" id="show-speed" type="button">Show Telemetry</button>
-    <p id="speed-status" role="status"></p>
-  </header>
-
-  <div style="height: 260px; position: relative; margin: 0 15px 15px">
-    <canvas id="speed-chart" role="img"
-      aria-label="Speed by elapsed lap time"></canvas>
-  </div>
-  <div style="height: 180px; position: relative; margin: 0 15px 15px">
-    <canvas id="throttle-chart" role="img"
-      aria-label="Throttle by elapsed lap time"></canvas>
-  </div>
-  <div style="height: 180px; position: relative; margin: 0 15px 15px">
-    <canvas id="brake-chart" role="img"
-      aria-label="Brake by elapsed lap time"></canvas>
-  </div>
-  <div style="height: 180px; position: relative; margin: 0 15px 15px">
-    <canvas id="rpm-chart" role="img"
-      aria-label="Engine speed in RPM by elapsed lap time"></canvas>
-  </div>
-  <div style="height: 180px; position: relative; margin: 0 15px 15px">
-    <canvas id="gear-chart" role="img"
-      aria-label="Gear by elapsed lap time"></canvas>
-  </div>
-</section>
-      <div class="details">
+      <section id="telemetry-panel" aria-label="Fastest lap telemetry" hidden>
+        <div class="telemetry-meta">
+          <strong id="telemetry-caption"></strong>
+          <span id="telemetry-status" role="status"></span>
+          <button id="telemetry-retry" class="secondary" type="button" hidden>Retry</button>
+        </div>
+        <div class="telemetry-grid" id="telemetry-charts" hidden>
+          <figure class="card trace trace-wide">
+            <figcaption>Speed <span>km/h</span></figcaption>
+            <div class="plot"><canvas id="speed-chart" role="img" aria-label="Speed by elapsed lap time"></canvas></div>
+          </figure>
+          <figure class="card trace">
+            <figcaption>Throttle <span>%</span></figcaption>
+            <div class="plot"><canvas id="throttle-chart" role="img" aria-label="Throttle by elapsed lap time"></canvas></div>
+          </figure>
+          <figure class="card trace">
+            <figcaption>Brake <span>Source value</span></figcaption>
+            <div class="plot"><canvas id="brake-chart" role="img" aria-label="Brake by elapsed lap time"></canvas></div>
+          </figure>
+          <figure class="card trace">
+            <figcaption>Engine speed <span>RPM</span></figcaption>
+            <div class="plot"><canvas id="rpm-chart" role="img" aria-label="Engine speed by elapsed lap time"></canvas></div>
+          </figure>
+          <figure class="card trace">
+            <figcaption>Gear</figcaption>
+            <div class="plot"><canvas id="gear-chart" role="img" aria-label="Gear by elapsed lap time"></canvas></div>
+          </figure>
+        </div>
+      </section>
+      <div id="session-overview" class="details">
         <section class="card">
           <header><h2>Session Classification</h2><p id="context">Final session results</p></header>
           <div class="table-wrap">
