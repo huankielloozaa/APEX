@@ -7,7 +7,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Select a season from 2023 onward, a Grand Prix, and a completed session.
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
-- Use **Show Telemetry** to view speed, throttle, brake, and engine RPM for the fastest recorded lap. Hover over one chart to highlight the same sample on the others.
+- Use **Show Telemetry** to view speed, throttle, brake, engine RPM, and gear for the fastest recorded lap. Hover over one chart to highlight the same sample on the others.
 
 ![APEX Session Overview for the 2023 Singapore Grand Prix](docs/overview.png)
 
@@ -48,7 +48,7 @@ Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http:/
 | GET | `/api/v1/seasons/{year}` | Events and completed sessions |
 | GET | `/api/v1/sessions/{key}/overview` | Classification, lap statistics, and weather |
 | GET | `/api/v1/sessions/{key}/circuit` | Ordered XY samples for the circuit trace |
-| GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed` | Elapsed time, speed, throttle, raw brake values, and RPM for one lap |
+| GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed` | Elapsed time, speed, throttle, raw brake values, RPM, and gear for one lap |
 
 The telemetry endpoint keeps its original `/speed` path. Each point uses seconds from the start of the lap.
 
@@ -70,7 +70,7 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 
 ## Roadmap
 
-1. Add gear and DRS charts.
+1. Add a DRS chart.
 2. Compare two drivers' laps by distance.
 3. Add lap analysis, tyre strategy, and race replay.
 

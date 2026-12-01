@@ -16,6 +16,16 @@ DATA = {
     "laps": [{"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "date_start": SESSION["date_start"]}],
     "weather": [{"date": SESSION["date_start"], "air_temperature": 22.1}],
     "location": [{"date": f"2024-06-02T13:00:{i:02}Z", "x": i, "y": i} for i in reversed(range(20))],
+    "car_data": [
+        {
+            "date": "2024-06-02T13:00:00.500Z", "speed": 280,
+            "throttle": 100, "brake": 0, "rpm": 11200, "n_gear": 8,
+        },
+        {
+            "date": "2024-06-02T13:00:01.250Z", "speed": 275,
+            "throttle": 80, "brake": 1, "rpm": 10800, "n_gear": None,
+        },
+    ],
 }
 
 
@@ -68,6 +78,26 @@ def test_partial_results(client):
     assert data["weather"] is None
     assert data["classification"]
     assert data["warnings"] == ["Weather could not be loaded from OpenF1."]
+
+
+def test_lap_telemetry_includes_gear_and_preserves_null(client):
+    api, _, calls = client
+    url = "/api/v1/sessions/42/drivers/44/laps/2/speed"
+    result = api.get(url)
+
+    assert result.status_code == 200
+    assert result.json()["points"] == [
+        {
+            "elapsed_seconds": 0.5, "speed_kmh": 280, "throttle_pct": 100,
+            "brake_raw": 0, "rpm": 11200, "gear": 8,
+        },
+        {
+            "elapsed_seconds": 1.25, "speed_kmh": 275, "throttle_pct": 80,
+            "brake_raw": 1, "rpm": 10800, "gear": None,
+        },
+    ]
+    assert calls[-1].url.path.endswith("/car_data")
+    assert calls[-1].url.params["driver_number"] == "44"
 
 
 def test_retry_after(client):

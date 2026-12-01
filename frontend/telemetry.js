@@ -16,7 +16,7 @@ function highlightSample(index) {
   }
 }
 
-function createTrace(canvasId, points, field, label, colour) {
+function createTrace(canvasId, points, field, label, colour, { stepped = false, integerTicks = false } = {}) {
   return new window.Chart(document.getElementById(canvasId), {
     type: "line",
     data: {
@@ -30,7 +30,7 @@ function createTrace(canvasId, points, field, label, colour) {
         borderWidth: 2,
         pointRadius: 0,
         pointHoverRadius: 5,
-        stepped: field === "brake_raw",
+        stepped: stepped || field === "brake_raw",
       }],
     },
     options: {
@@ -45,13 +45,14 @@ function createTrace(canvasId, points, field, label, colour) {
         },
         y: {
           title: { display: true, text: label },
+          ticks: integerTicks ? { precision: 0, stepSize: 1 } : {},
         },
       },
     },
   });
 }
 
-for (const id of ["speed-chart", "throttle-chart", "brake-chart", "rpm-chart"]) {
+for (const id of ["speed-chart", "throttle-chart", "brake-chart", "rpm-chart", "gear-chart"]) {
   document.getElementById(id).addEventListener("mouseleave", () => highlightSample());
 }
 let pending;
@@ -97,11 +98,15 @@ export function prepareSpeedTrace(sessionKey, lap) {
         return;
       }
 
-            charts.push(
+      charts.push(
         createTrace("speed-chart", data.points, "speed_kmh", "Speed (km/h)", "#ff5555"),
         createTrace("throttle-chart", data.points, "throttle_pct", "Throttle (%)", "#55d9a1"),
         createTrace("brake-chart", data.points, "brake_raw", "Brake (source value)", "#ffbb55"),
         createTrace("rpm-chart", data.points, "rpm", "Engine speed (RPM)", "#9caaff"),
+        createTrace("gear-chart", data.points, "gear", "Gear", "#d77dff", {
+          stepped: true,
+          integerTicks: true,
+        }),
       );
       status.textContent = data.points.length + " samples"
         + (data.stale ? " · Cached data" : "");
