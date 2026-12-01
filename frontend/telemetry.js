@@ -51,7 +51,7 @@ function createTrace(canvasId, points, field, label, colour) {
   });
 }
 
-for (const id of ["speed-chart", "throttle-chart", "brake-chart"]) {
+for (const id of ["speed-chart", "throttle-chart", "brake-chart", "rpm-chart"]) {
   document.getElementById(id).addEventListener("mouseleave", () => highlightSample());
 }
 let pending;
@@ -97,11 +97,12 @@ export function prepareSpeedTrace(sessionKey, lap) {
         return;
       }
 
-      charts.push(
-  createTrace("speed-chart", data.points, "speed_kmh", "Speed (km/h)", "#ff5555"),
-  createTrace("throttle-chart", data.points, "throttle_pct", "Throttle (%)", "#55d9a1"),
-  createTrace("brake-chart", data.points, "brake_raw", "Brake (source value)", "#ffbb55"),
-);
+            charts.push(
+        createTrace("speed-chart", data.points, "speed_kmh", "Speed (km/h)", "#ff5555"),
+        createTrace("throttle-chart", data.points, "throttle_pct", "Throttle (%)", "#55d9a1"),
+        createTrace("brake-chart", data.points, "brake_raw", "Brake (source value)", "#ffbb55"),
+        createTrace("rpm-chart", data.points, "rpm", "Engine speed (RPM)", "#9caaff"),
+      );
       status.textContent = data.points.length + " samples"
         + (data.stale ? " · Cached data" : "");
     } catch (error) {

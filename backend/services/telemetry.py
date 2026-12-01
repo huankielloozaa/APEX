@@ -37,6 +37,7 @@ async def get_lap_speed(source, session_key: int, driver_number: int, lap_number
             "speed_kmh": sample["speed"],
             "throttle_pct": sample.get("throttle"),
             "brake_raw": sample.get("brake"),
+            "rpm": sample.get("rpm"),
         })
 
     return {"points": points, "stale": laps_stale or samples_stale}
