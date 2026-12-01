@@ -1,0 +1,78 @@
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.main import create_app
+
+SESSION = {
+    "session_key": 42, "meeting_key": 7, "session_name": "Race",
+    "date_start": "2024-06-02T13:00:00Z", "date_end": "2024-06-02T15:00:00Z",
+}
+DATA = {
+    "sessions": [SESSION],
+    "meetings": [{"meeting_key": 7, "meeting_name": "Test GP", "date_start": SESSION["date_start"]}],
+    "drivers": [{"driver_number": 44, "name_acronym": "TST"}],
+    "session_result": [{"driver_number": 44, "position": 1}],
+    "laps": [{"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "date_start": SESSION["date_start"]}],
+    "weather": [{"date": SESSION["date_start"], "air_temperature": 22.1}],
+    "location": [{"date": f"2024-06-02T13:00:{i:02}Z", "x": i, "y": i} for i in reversed(range(20))],
+}
+
+
+@pytest.fixture
+def client(tmp_path):
+    failures = {}
+    calls = []
+
+    def upstream(request):
+        endpoint = request.url.path.rsplit("/", 1)[-1]
+        calls.append(request)
+        if endpoint in failures:
+            return httpx.Response(failures[endpoint], headers={"Retry-After": "30"})
+        return httpx.Response(200, json=DATA[endpoint])
+
+    with TestClient(create_app(tmp_path / "cache.sqlite3", httpx.MockTransport(upstream))) as api:
+        yield api, failures, calls
+
+
+def test_catalogue(client):
+    api, _, _ = client
+    assert api.get("/api/v1/seasons/2024").json()["events"][0]["sessions"] == [SESSION]
+    assert api.get("/api/v1/seasons/2022").status_code == 422
+    assert api.get("/api/v1/sessions/99/overview").status_code == 404
+
+
+def test_overview_with_cache(client):
+    api, _, calls = client
+    url = "/api/v1/sessions/42/overview"
+    data = api.get(url).json()
+    assert data["classification"][0]["driver"]["name_acronym"] == "TST"
+    assert data["fastest_lap"]["lap_duration"] == 82.4
+    count = len(calls)
+    assert api.get(url).json() == data
+    assert len(calls) == count
+
+
+def test_circuit_order(client):
+    api, _, calls = client
+    data = api.get("/api/v1/sessions/42/circuit").json()
+    assert data["points"][:2] == [[0, 0], [1, 1]]
+    assert calls[-1].url.params["driver_number"] == "44"
+    assert "date>" in calls[-1].url.params
+
+
+def test_partial_results(client):
+    api, failures, _ = client
+    failures["weather"] = 502
+    data = api.get("/api/v1/sessions/42/overview").json()
+    assert data["weather"] is None
+    assert data["classification"]
+    assert data["warnings"] == ["Weather could not be loaded from OpenF1."]
+
+
+def test_retry_after(client):
+    api, failures, _ = client
+    failures["sessions"] = 429
+    result = api.get("/api/v1/sessions/42/overview")
+    assert result.status_code == 503
+    assert result.headers["Retry-After"] == "30"

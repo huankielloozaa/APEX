@@ -1,0 +1,91 @@
+import asyncio
+from datetime import UTC, datetime, timedelta
+from math import isfinite
+
+from backend.services.openf1 import SourceError
+
+
+def timestamp(value):
+    return datetime.fromisoformat(value)
+
+
+def completed(session):
+    return not session.get("is_cancelled") and timestamp(session["date_end"]) <= datetime.now(UTC)
+
+
+async def catalogue(source, year):
+    (meetings, meeting_stale), (sessions, session_stale) = await asyncio.gather(
+        source.get("meetings", year=year, ttl=21600),
+        source.get("sessions", year=year, ttl=21600),
+    )
+    by_meeting = {}
+    for session in sorted(sessions, key=lambda row: row["date_start"]):
+        if completed(session):
+            by_meeting.setdefault(session["meeting_key"], []).append(session)
+    events = [
+        dict(meeting, sessions=by_meeting[meeting["meeting_key"]])
+        for meeting in sorted(meetings, key=lambda row: row["date_start"])
+        if meeting["meeting_key"] in by_meeting and not meeting.get("is_cancelled")
+    ]
+    return dict(events=events, stale=meeting_stale or session_stale)
+
+
+def fastest(laps):
+    def timed(row):
+        value = row.get("lap_duration")
+        return isinstance(value, (int, float)) and isfinite(value) and value > 0
+
+    return min(filter(timed, laps), key=lambda row: row["lap_duration"], default=None)
+
+
+async def get_overview(source, session, stale):
+    warnings = []
+
+    async def optional(label, endpoint, **filters):
+        nonlocal stale
+        try:
+            rows, old = await source.get(endpoint, **filters)
+            stale |= old
+            return rows
+        except SourceError:
+            warnings.append(f"{label} could not be loaded from OpenF1.")
+            return []
+
+    key = session["session_key"]
+    meetings, drivers, results, laps, weather = await asyncio.gather(
+        optional("Circuit details", "meetings", meeting_key=session["meeting_key"]),
+        optional("Driver details", "drivers", session_key=key),
+        optional("Classification", "session_result", session_key=key),
+        optional("Lap timing", "laps", session_key=key),
+        optional("Weather", "weather", session_key=key),
+    )
+    by_number = {row["driver_number"]: row for row in drivers}
+    classification = [
+        dict(row, driver=by_number.get(row["driver_number"]))
+        for row in sorted(results, key=lambda row: (row.get("position") is None, row.get("position") or 0))
+    ]
+    best = fastest(laps)
+    start = timestamp(session["date_start"])
+    return dict(
+        session=session, meeting=next(iter(meetings), None), classification=classification,
+        fastest_lap=dict(best, driver=by_number.get(best["driver_number"])) if best else None,
+        weather=min(weather, key=lambda row: abs(timestamp(row["date"]) - start), default=None),
+        driver_count=len(by_number.keys() | {row["driver_number"] for row in results}) or None,
+        recorded_laps=len(laps) or None, warnings=sorted(warnings), stale=stale,
+    )
+
+
+async def get_circuit(source, key, stale):
+    laps, laps_stale = await source.get("laps", session_key=key)
+    lap = fastest(laps)
+    if not lap or not lap.get("date_start"):
+        return dict(points=[], driver_number=None, lap_number=None, stale=stale or laps_stale)
+    start = timestamp(lap["date_start"])
+    end = start + timedelta(seconds=lap["lap_duration"])
+    trace, trace_stale = await source.get(
+        "location", session_key=key, driver_number=lap["driver_number"],
+        window=(start.isoformat(), end.isoformat()),
+    )
+    points = [[row["x"], row["y"]] for row in sorted(trace, key=lambda row: row["date"])]
+    return dict(points=points if len(points) >= 20 else [], driver_number=lap["driver_number"],
+                lap_number=lap["lap_number"], stale=stale or laps_stale or trace_stale)

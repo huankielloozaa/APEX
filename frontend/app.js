@@ -1,0 +1,257 @@
+import { prepareSpeedTrace, resetSpeedTrace } from "./telemetry.js";
+const get = (id) => document.getElementById(id);
+const season = get("season");
+const meeting = get("meeting");
+const session = get("session");
+const button = get("load");
+const dash = "—";
+let events = [];
+let pending;
+let catalogueStale = false;
+
+function write(id, value) {
+  get(id).textContent = value ?? dash;
+}
+
+function status(message, retry) {
+  const box = get("status");
+  box.hidden = !message;
+  box.textContent = message;
+  if (retry) {
+    const control = document.createElement("button");
+    control.type = "button";
+    control.textContent = "Retry";
+    control.onclick = retry;
+    box.append(control);
+  }
+}
+
+function start() {
+  pending?.abort();
+  pending = new AbortController();
+  return pending.signal;
+}
+
+async function request(path, signal) {
+  const result = await fetch("/api/v1" + path, { signal });
+  if (!result.ok) {
+    const error = await result.json().catch(() => ({}));
+    throw new Error(typeof error.detail === "string" ? error.detail : "Request failed. Please try again.");
+  }
+  return result.json();
+}
+
+function options(select, choices) {
+  select.replaceChildren(...choices.map(([value, name]) => new Option(name, value)));
+  select.disabled = !choices.length;
+}
+
+function sessions() {
+  const rows = events.find((event) => String(event.meeting_key) === meeting.value)?.sessions ?? [];
+  options(session, rows.map((row) => [row.session_key, row.session_name]));
+  const race = rows.find((row) => row.session_name === "Race");
+  if (race) session.value = race.session_key;
+  button.disabled = !session.value;
+}
+
+function element(tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = value ?? dash;
+  return node;
+}
+
+const utc = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const units = (value, unit) => value == null ? dash : String(value) + unit;
+
+function lapTime(seconds) {
+  const ms = Math.round(seconds * 1000);
+  return Math.floor(ms / 60000) + ":" + (ms % 60000 / 1000).toFixed(3).padStart(6, "0");
+}
+
+function metrics(selected, best, drivers, laps) {
+  const entries = [
+    ["SESSION", selected?.session_name, selected ? utc.format(new Date(selected.date_start)) + " UTC" : dash],
+    ["DRIVERS", drivers, "Drivers in source records"],
+    ["RECORDED LAPS", laps?.toLocaleString("en-GB"), "Across all drivers"],
+    ["FASTEST RECORDED LAP", best ? lapTime(best.lap_duration) : null,
+      best ? (best.driver?.name_acronym ?? "#" + best.driver_number) + " · Lap " + best.lap_number : "Lap timing unavailable"],
+  ];
+  get("metrics").replaceChildren(...entries.map(([label, value, note]) => {
+    const card = element("article", "");
+    card.className = "card metric";
+    card.append(element("small", label), element("strong", value), element("span", note));
+    return card;
+  }));
+}
+
+function gap(row) {
+  if (row.dsq) return "DSQ";
+  if (row.dns) return "DNS";
+  if (row.dnf) return "DNF";
+  const values = row.gap_to_leader;
+  const value = Array.isArray(values) ? values.findLast((entry) => entry != null) : values;
+  if (typeof value !== "number") return value;
+  return value === 0 && row.position === 1 ? "Leader" : "+" + value.toFixed(3) + " s";
+}
+
+function classification(data) {
+  get("results").replaceChildren(...data.map((row) => {
+    const tr = document.createElement("tr");
+    const driver = row.driver;
+    const name = element("td", "");
+    const code = element("span", driver?.name_acronym ?? "#" + row.driver_number);
+    code.className = "driver-code";
+    if (/^[0-9a-f]{6}$/i.test(driver?.team_colour ?? "")) code.style.setProperty("--team", "#" + driver.team_colour);
+    name.append(code, document.createTextNode(driver?.full_name ?? "Name unavailable"));
+    tr.append(element("td", row.position), name, element("td", driver?.team_name),
+      element("td", row.number_of_laps), element("td", gap(row)));
+    return tr;
+  }));
+  get("empty").hidden = data.length > 0;
+}
+
+function weather(row) {
+  const conditions = [
+    ["AIR TEMP", units(row?.air_temperature, " °C")],
+    ["TRACK TEMP", units(row?.track_temperature, " °C")],
+    ["HUMIDITY", units(row?.humidity, "%")],
+    ["WIND SPEED", units(row?.wind_speed, " m/s")],
+  ];
+  get("weather").replaceChildren(...conditions.map(([label, value]) => {
+    const metric = element("div", "");
+    metric.append(element("dt", label), element("dd", value));
+    return metric;
+  }));
+  write("weather-time", row ? utc.format(new Date(row.date)) + " UTC" : "Weather data unavailable");
+  write("rain", row?.rainfall == null ? "Rainfall unavailable" : row.rainfall ? "Rain detected" : "No rain recorded");
+}
+
+function reset(message) {
+  resetSpeedTrace();
+  metrics();
+  weather();
+  classification([]);
+  write("context", "Final session results");
+  write("empty", message);
+  write("location");
+  write("circuit-caption", "OpenF1 location");
+  write("map-state", message);
+  get("map-state").hidden = false;
+  get("canvas").hidden = true;
+}
+
+function draw(points) {
+  const canvas = get("canvas");
+  const ctx = canvas.getContext("2d");
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const scale = Math.min((canvas.width - 92) / (xMax - xMin), (canvas.height - 65) / (yMax - yMin));
+  if (!Number.isFinite(scale)) return false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.beginPath();
+  points.forEach(([x, y], index) => {
+    const px = canvas.width / 2 + (x - (xMin + xMax) / 2) * scale;
+    const py = canvas.height / 2 - (y - (yMin + yMax) / 2) * scale;
+    if (index === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.lineWidth = 5;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#c2ccd9";
+  ctx.stroke();
+  canvas.hidden = false;
+  get("map-state").hidden = true;
+  return true;
+}
+
+async function loadCircuit(key, signal, event) {
+  write("map-state", "Loading location samples…");
+  try {
+    const trace = await request("/sessions/" + key + "/circuit", signal);
+    if (signal.aborted) return;
+    if (trace.points.length && draw(trace.points)) {
+      const description = [event?.circuit_type, "#" + trace.driver_number, "Lap " + trace.lap_number];
+      if (trace.stale) description.push("Cached");
+      write("circuit-caption", description.filter(Boolean).join(" · "));
+    } else write("map-state", "Circuit trace unavailable for this session.");
+  } catch {
+    if (!signal.aborted) write("map-state", "Circuit trace could not be loaded.");
+  }
+}
+
+async function loadSession() {
+  const key = session.value;
+  if (!key) return;
+  const signal = start();
+  button.disabled = true;
+  reset("Loading session…");
+  status("Loading classification, timing and weather…");
+  try {
+    const data = await request("/sessions/" + key + "/overview", signal);
+    if (signal.aborted) return;
+    const event = data.meeting ?? events.find((item) => String(item.meeting_key) === meeting.value);
+    metrics(data.session, data.fastest_lap, data.driver_count, data.recorded_laps);
+    classification(data.classification);
+    write("empty", "Final classification is unavailable for this session.");
+    write("context", [event?.meeting_name, data.session.session_name].filter(Boolean).join(" · "));
+    write("location", event ? event.circuit_short_name + " · " + event.country_name : "Circuit unavailable");
+    weather(data.weather);
+    prepareSpeedTrace(data.session.session_key, data.fastest_lap);
+    const messages = [...data.warnings];
+    if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
+    status(messages.join(" "), messages.length ? loadSession : null);
+    await loadCircuit(key, signal, event);
+  } catch (error) {
+    if (!signal.aborted) {
+      reset("Session data unavailable.");
+      status(error.message, loadSession);
+    }
+  } finally {
+    if (!signal.aborted) button.disabled = false;
+  }
+}
+
+async function loadCatalogue(initial = false) {
+  const signal = start();
+  events = [];
+  options(meeting, []);
+  sessions();
+  reset("Loading historical session catalogue…");
+  status("Loading historical session catalogue…");
+  try {
+    const data = await request("/seasons/" + season.value, signal);
+    if (signal.aborted) return;
+    events = data.events;
+    catalogueStale = data.stale;
+    options(meeting, events.map((row) => [row.meeting_key, row.meeting_name]));
+    if (initial && events.some((row) => row.meeting_key === 1219)) meeting.value = 1219;
+    sessions();
+    if (session.value) await loadSession();
+    else {
+      reset("No completed sessions are available.");
+      status("No completed sessions are available for this season.", () => loadCatalogue());
+    }
+  } catch (error) {
+    if (signal.aborted) return;
+    reset("Session catalogue unavailable.");
+    status(error.message, () => loadCatalogue(initial));
+  }
+}
+
+function selectionChanged() {
+  start();
+  status("");
+  reset("Load the selected session to see its data.");
+  button.disabled = !session.value;
+}
+
+const current = new Date().getUTCFullYear();
+options(season, Array.from({ length: current - 2022 }, (_, index) => [current - index, current - index]));
+season.value = "2023";
+season.onchange = () => loadCatalogue();
+meeting.onchange = () => { sessions(); selectionChanged(); };
+session.onchange = selectionChanged;
+get("filters").onsubmit = (event) => { event.preventDefault(); loadSession(); };
+loadCatalogue(true);

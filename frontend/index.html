@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APEX — Formula 1 Race Analytics</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <aside>
+    <a class="brand" href="/"><span class="mark">▲</span><span>APEX<small>RACE ANALYTICS</small></span></a>
+    <nav aria-label="Workspace">
+      <small>WORKSPACE</small>
+      <a href="#overview" aria-current="page">Overview</a>
+      <button disabled>Race Replay</button><button disabled>Telemetry</button>
+      <button disabled>Driver Comparison</button><button disabled>Lap Analysis</button>
+      <button disabled>Tyre Strategy</button><button disabled>Championship</button>
+      <button disabled>Settings</button><small>More modules in development</small>
+    </nav>
+    <div class="version">HISTORICAL DATA · v0.1</div>
+  </aside>
+  <main id="overview">
+    <header class="topbar"><span>Workspace / Overview</span><a href="https://openf1.org/docs/">● OpenF1</a></header>
+    <div class="workspace">
+      <div class="kicker">SESSION ANALYSIS</div>
+      <h1>Session Overview</h1>
+      <p class="intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
+      <form id="filters" class="card filters">
+        <label>SEASON<select id="season"></select></label>
+        <label>GRAND PRIX<select id="meeting" disabled></select></label>
+        <label>SESSION<select id="session" disabled></select></label>
+        <button id="load" class="primary" disabled>Load Session</button>
+      </form>
+      <div id="status" role="status" hidden></div>
+      <section id="metrics" class="metrics" aria-label="Session metrics"></section>
+      <section class="card" id="speed-panel" hidden>
+  <header>
+    <h2>Fastest Lap Speed</h2>
+    <p id="speed-caption"></p>
+    <button class="primary" id="show-speed" type="button">Show Speed Trace</button>
+    <p id="speed-status" role="status"></p>
+  </header>
+  <div style="height: 260px; position: relative; margin: 0 15px 15px">
+    <canvas id="speed-chart" role="img"
+      aria-label="Speed in kilometres per hour by elapsed lap time"></canvas>
+  </div>
+</section>
+      <div class="details">
+        <section class="card">
+          <header><h2>Session Classification</h2><p id="context">Final session results</p></header>
+          <div class="table-wrap">
+            <table><thead><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>LAPS</th><th>GAP / STATUS</th></tr></thead><tbody id="results"></tbody></table>
+            <p id="empty" class="empty">Select a session to see classification.</p>
+          </div>
+        </section>
+        <div class="side">
+          <section class="card">
+            <header><h2>Circuit</h2><p id="location">—</p></header>
+            <div class="map"><canvas id="canvas" width="640" height="340" role="img" aria-label="Circuit trace drawn from OpenF1 location samples" hidden></canvas><p id="map-state" class="empty">Waiting for session data.</p></div>
+            <footer id="circuit-caption">OpenF1 location</footer>
+          </section>
+          <section class="card">
+            <header><h2>Track Conditions</h2><p id="weather-time">Near scheduled session start</p></header>
+            <dl id="weather" class="weather"></dl><footer id="rain">Weather unavailable</footer>
+          </section>
+        </div>
+      </div>
+      <footer class="end"><span>APEX · Independent educational project</span><a href="/docs">API Documentation ↗</a></footer>
+    </div>
+  </main>
+</body>
+</html>
