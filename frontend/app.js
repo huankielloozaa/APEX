@@ -1,4 +1,4 @@
-import { prepareTelemetry, resetTelemetry } from "./telemetry.js";
+import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=2";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");

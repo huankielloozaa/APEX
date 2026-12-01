@@ -45,6 +45,16 @@ def client(tmp_path):
         yield api, failures, calls
 
 
+def test_frontend_revalidates_cached_assets(client):
+    api, _, _ = client
+    for path in ("/", "/static/app.css?v=2", "/static/app.js?v=2", "/static/telemetry.js?v=2"):
+        response = api.get(path)
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "no-cache"
+        if path != "/":
+            assert api.get(path, headers={"If-None-Match": response.headers["ETag"]}).status_code == 304
+
+
 def test_catalogue(client):
     api, _, _ = client
     assert api.get("/api/v1/seasons/2024").json()["events"][0]["sessions"] == [SESSION]

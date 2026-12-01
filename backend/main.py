@@ -26,6 +26,13 @@ def create_app(cache_path=None, transport=None):
     app.include_router(router)
     app.mount("/static", StaticFiles(directory=ROOT / "frontend"), name="static")
 
+    @app.middleware("http")
+    async def revalidate_frontend(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     @app.get("/", include_in_schema=False)
     async def dashboard():
         return FileResponse(ROOT / "frontend/index.html")
