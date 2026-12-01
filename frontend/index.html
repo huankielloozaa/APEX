@@ -37,14 +37,23 @@
       <section id="metrics" class="metrics" aria-label="Session metrics"></section>
       <section class="card" id="speed-panel" hidden>
   <header>
-    <h2>Fastest Lap Speed</h2>
+    <h2>Fastest Lap Telemetry</h2>
     <p id="speed-caption"></p>
-    <button class="primary" id="show-speed" type="button">Show Speed Trace</button>
+    <button class="primary" id="show-speed" type="button">Show Telemetry</button>
     <p id="speed-status" role="status"></p>
   </header>
+
   <div style="height: 260px; position: relative; margin: 0 15px 15px">
     <canvas id="speed-chart" role="img"
-      aria-label="Speed in kilometres per hour by elapsed lap time"></canvas>
+      aria-label="Speed by elapsed lap time"></canvas>
+  </div>
+  <div style="height: 180px; position: relative; margin: 0 15px 15px">
+    <canvas id="throttle-chart" role="img"
+      aria-label="Throttle by elapsed lap time"></canvas>
+  </div>
+  <div style="height: 180px; position: relative; margin: 0 15px 15px">
+    <canvas id="brake-chart" role="img"
+      aria-label="Brake by elapsed lap time"></canvas>
   </div>
 </section>
       <div class="details">

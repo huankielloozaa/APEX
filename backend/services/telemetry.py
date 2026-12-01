@@ -35,6 +35,8 @@ async def get_lap_speed(source, session_key: int, driver_number: int, lap_number
         points.append({
             "elapsed_seconds": round((sample_time - start).total_seconds(), 3),
             "speed_kmh": sample["speed"],
+            "throttle_pct": sample.get("throttle"),
+            "brake_raw": sample.get("brake"),
         })
 
     return {"points": points, "stale": laps_stale or samples_stale}

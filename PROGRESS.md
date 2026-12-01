@@ -17,3 +17,6 @@ Dodać kolejne kanały telemetrii i zsynchronizować kursor wykresów.
 - Dodano endpoint zwracający rzeczywiste próbki prędkości dla wybranego okrążenia.
 - Dodano wykres Chart.js dla najszybszego zarejestrowanego okrążenia w sesji.
 - Zweryfikowano dane dla Hamiltona w Singapurze 2023, okrążenie 47. API zwróciło 353 próbki, a pierwsza miała wartości 0,039 s i 257 km/h.
+
+- Dodano zsynchronizowane wykresy prędkości, gazu i hamulca.
+- Sprawdzono synchronizację kursora i usuwanie starych wykresów po zmianie sesji.
