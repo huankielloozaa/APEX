@@ -88,6 +88,38 @@ def test_recent_session_expires_before_historical_session(tmp_path, wall_clock, 
     asyncio.run(exercise())
 
 
+@pytest.mark.parametrize("restart", [False, True])
+def test_cache_refreshes_responses_saved_before_the_session_settled(tmp_path, wall_clock, monkeypatch, restart):
+    database = cache_module.Cache(tmp_path / "cache.sqlite3")
+    session_end = datetime.fromtimestamp(wall_clock.now, UTC) - timedelta(minutes=5)
+    queries = []
+
+    def upstream(request):
+        queries.append(request.url)
+        return httpx.Response(200, json=[{"revision": len(queries)}])
+
+    async def exercise():
+        async with httpx.AsyncClient(base_url="https://example.test/", transport=httpx.MockTransport(upstream)) as http:
+            def new_source():
+                source = openf1.OpenF1(http, database)
+                monkeypatch.setattr(source, "reserve", no_rate_wait)
+                source.remember_session(42, session_end)
+                source.remember_session(43, session_end - timedelta(days=3))
+                return source
+
+            source = new_source()
+            keys = (42, 43)
+            assert await source.get("championship_drivers", session_key=keys) == ([{"revision": 1}], False)
+            wall_clock.now = session_end.timestamp() + openf1.RECENT_SESSION_AGE
+            if restart:
+                source = new_source()
+            assert await source.get("championship_drivers", session_key=keys) == ([{"revision": 2}], False)
+            wall_clock.now += openf1.RECENT_TTL
+            assert await source.get("championship_drivers", session_key=keys) == ([{"revision": 2}], False)
+
+    asyncio.run(exercise())
+
+
 def test_memory_cache_skips_sqlite_until_eviction_and_refreshes_expired_data(tmp_path, wall_clock, monkeypatch):
     database = cache_module.Cache(tmp_path / "cache.sqlite3")
     reads = []

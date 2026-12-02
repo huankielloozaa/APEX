@@ -89,7 +89,7 @@ The `drs_state` field uses `0` for off, `1` for eligible once in the activation 
 
 FastAPI serves the dashboard and exposes the REST API. The backend uses HTTPX to fetch data from OpenF1 and caches responses in SQLite. The frontend uses HTML, CSS, JavaScript, and Chart.js.
 
-The local cache is stored at `data/openf1.sqlite3`. Set `APEX_CACHE_PATH` to use a different file. For known sessions, APEX refreshes responses after 20 minutes during the first two days after the session ends and after seven days thereafter. The 30 most recently used responses also stay in memory. APEX waits up to eight seconds for an OpenF1 rate-limit slot and can serve an expired cached response with a stale indication if refresh fails.
+The local cache is stored at `data/openf1.sqlite3`. Set `APEX_CACHE_PATH` to use a different file. For known sessions, APEX refreshes responses after 20 minutes during the first two days after the session ends. The first request after those two days refreshes any response saved before that point. The refreshed response then has a seven-day lifetime. The 30 most recently used responses also stay in memory. APEX waits up to eight seconds for an OpenF1 rate-limit slot and can serve an expired cached response with a stale indication if refresh fails.
 
 Run the tests from the project folder:
 

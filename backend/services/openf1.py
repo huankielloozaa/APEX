@@ -64,13 +64,15 @@ class OpenF1:
         if len(self.session_ends) > SESSION_CACHE_SIZE:
             self.session_ends.popitem(last=False)
 
-    def session_ttl(self, endpoint, session_keys):
+    def session_cache_policy(self, endpoint, session_keys, now):
         keys = session_keys if isinstance(session_keys, (list, tuple)) else (session_keys,)
-        recent_cutoff = time() - RECENT_SESSION_AGE
-        known = [self.session_ends[key] for key in keys if key in self.session_ends]
-        if any(end > recent_cutoff for end in known):
-            return RECENT_TTL
-        return SESSION_METADATA_TTL if endpoint == "sessions" and not known else HISTORY_TTL
+        settled = [self.session_ends[key] + RECENT_SESSION_AGE for key in keys if key in self.session_ends]
+        ttl = SESSION_METADATA_TTL if endpoint == "sessions" and not settled else HISTORY_TTL
+        if any(boundary > now for boundary in settled):
+            ttl = RECENT_TTL
+        # A response fetched before a session settled needs one refresh under the longer TTL.
+        refresh_since = max((boundary for boundary in settled if boundary <= now), default=float("-inf"))
+        return ttl, refresh_since
 
     def remember_response(self, key, cached):
         self.memory_cache[key] = cached
@@ -96,8 +98,10 @@ class OpenF1:
                     self.remember_response(key, cached)
             if cached is not None:
                 rows, saved_at = cached
-                max_age = ttl if ttl is not None else self.session_ttl(endpoint, filters.get("session_key"))
-                if time() - saved_at < (max_age if rows else min(max_age, EMPTY_TTL)):
+                now = time()
+                default_ttl, refresh_since = self.session_cache_policy(endpoint, filters.get("session_key"), now)
+                max_age = default_ttl if ttl is None else ttl
+                if saved_at >= refresh_since and now - saved_at < (max_age if rows else min(max_age, EMPTY_TTL)):
                     return rows, False
             try:
                 await self.reserve()
