@@ -5,6 +5,12 @@ const plots = document.getElementById("telemetry-charts");
 const retry = document.getElementById("telemetry-retry");
 const status = document.getElementById("telemetry-status");
 const modeNote = document.getElementById("telemetry-mode-note");
+const controls = document.getElementById("telemetry-controls");
+const caption = document.getElementById("telemetry-caption");
+const driverSelect = document.getElementById("telemetry-driver");
+const lapSelect = document.getElementById("telemetry-lap");
+const previous = document.getElementById("telemetry-prev");
+const next = document.getElementById("telemetry-next");
 const charts = [];
 const drsLabels = ["Off", "Eligible", "On"];
 const speedInk = {
@@ -109,7 +115,7 @@ for (const [id] of channels) {
   document.getElementById(id).addEventListener("mouseleave", () => highlightSample());
 }
 
-export function resetTelemetry() {
+function clearSelection() {
   pending?.abort();
   pending = undefined;
   clearCharts();
@@ -121,19 +127,41 @@ export function resetTelemetry() {
   status.textContent = "";
 }
 
-export function prepareTelemetry(sessionKey, lap) {
-  if (!lap?.date_start) return;
+export function resetTelemetry() {
+  clearSelection();
+  controls.hidden = true;
+  caption.textContent = "";
+  driverSelect.onchange = lapSelect.onchange = previous.onclick = next.onclick = null;
+}
 
-  const driver = lap.driver?.name_acronym ?? "#" + lap.driver_number;
-  document.getElementById("telemetry-caption").textContent =
-    driver + " · Lap " + lap.lap_number;
+export function prepareTelemetry(sessionKey, entries, fastestLap, { request, options, lapTime }) {
+  if (!entries.length) return;
 
-  let loaded = false;
-  async function load() {
-    if (loaded || pending) return;
+  const byDriver = new Map(entries.map((entry) => [String(entry.driver_number), entry]));
+  const sessionBestDriver = String(fastestLap?.driver_number);
+  const driverName = (entry) => entry.driver?.name_acronym ?? "#" + entry.driver_number;
+  let laps = [];
+  let opened = false;
+  options(driverSelect, entries.map((entry) => [
+    entry.driver_number, [driverName(entry), entry.driver?.full_name].filter(Boolean).join(" · "),
+  ]));
+  if (byDriver.has(sessionBestDriver)) driverSelect.value = sessionBestDriver;
+  options(lapSelect, []);
+  previous.disabled = next.disabled = true;
+  controls.hidden = false;
+
+  async function loadLap() {
+    const index = laps.findIndex((lap) => String(lap.lap_number) === lapSelect.value);
+    if (index < 0) return;
+    clearSelection();
+    const lap = laps[index];
+    const driver = byDriver.get(driverSelect.value);
+    previous.disabled = index === 0;
+    next.disabled = index === laps.length - 1;
+    caption.textContent = driverName(driver) + " · Lap " + lap.lap_number;
     const controller = new AbortController();
     pending = controller;
-    retry.hidden = true;
+    retry.onclick = loadLap;
     status.textContent = "Loading telemetry…";
 
     try {
@@ -141,18 +169,16 @@ export function prepareTelemetry(sessionKey, lap) {
         throw new Error("Chart.js could not be loaded.");
       }
 
-      const path = `/api/v1/sessions/${sessionKey}/drivers/${lap.driver_number}/laps/${lap.lap_number}/speed`;
-      const response = await fetch(path, { signal: controller.signal });
-      if (!response.ok) throw new Error("Telemetry could not be loaded.");
-
-      const data = await response.json();
+      const path = `/sessions/${sessionKey}/drivers/${driver.driver_number}/laps/${lap.lap_number}/speed`;
+      const data = await request(path, controller.signal);
       if (controller.signal.aborted) return;
 
       const showDrs = data.drs_applicable !== false;
       modeNote.hidden = showDrs;
       if (!data.points.length) {
-        loaded = true;
-        status.textContent = "No telemetry samples are available for this lap.";
+        status.textContent = data.timing_unavailable
+          ? "The time window could not be determined for this lap."
+          : "No telemetry samples are available for this lap.";
         return;
       }
 
@@ -166,8 +192,8 @@ export function prepareTelemetry(sessionKey, lap) {
         if (field === "drs_state" && !hasDrs) continue;
         charts.push(createTrace(id, data.points, field, label, colour, options));
       }
-      loaded = true;
       status.textContent = data.points.length + " samples"
+        + (data.timing_estimated ? " · Lap timing estimated" : "")
         + (data.stale ? " · Cached data" : "");
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -181,6 +207,63 @@ export function prepareTelemetry(sessionKey, lap) {
     }
   }
 
-  retry.onclick = load;
-  return load;
+  async function loadLaps() {
+    clearSelection();
+    laps = [];
+    caption.textContent = "";
+    options(lapSelect, []);
+    previous.disabled = next.disabled = true;
+    const driver = driverSelect.value;
+    const controller = new AbortController();
+    pending = controller;
+    retry.onclick = loadLaps;
+    status.textContent = "Loading laps…";
+    try {
+      const data = await request(`/sessions/${sessionKey}/drivers/${driver}/laps`, controller.signal);
+      if (controller.signal.aborted) return;
+      laps = data.laps;
+      if (!laps.length) {
+        status.textContent = "No laps are available for this driver.";
+        return;
+      }
+      const sessionBest = driver === sessionBestDriver
+        ? laps.find((lap) => lap.lap_number === fastestLap.lap_number)
+        : undefined;
+      const fastest = laps.reduce((best, lap) => (
+        lap.lap_duration != null && (!best || lap.lap_duration < best.lap_duration) ? lap : best
+      ), undefined);
+      options(lapSelect, laps.map((lap) => [
+        lap.lap_number,
+        "Lap " + lap.lap_number + " · " + (lap.lap_duration == null ? "Time unavailable" : lapTime(lap.lap_duration))
+          + (lap === sessionBest ? " · Session fastest" : ""),
+      ]));
+      lapSelect.value = String((sessionBest ?? fastest ?? laps[0]).lap_number);
+      await loadLap();
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        status.textContent = error.message;
+        retry.hidden = false;
+      }
+    } finally {
+      if (pending === controller) pending = undefined;
+    }
+  }
+
+  function step(offset) {
+    const index = laps.findIndex((lap) => String(lap.lap_number) === lapSelect.value);
+    const lap = laps[index + offset];
+    if (index < 0 || !lap) return;
+    lapSelect.value = String(lap.lap_number);
+    loadLap();
+  }
+
+  driverSelect.onchange = loadLaps;
+  lapSelect.onchange = loadLap;
+  previous.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  return () => {
+    if (opened) return;
+    opened = true;
+    loadLaps();
+  };
 }

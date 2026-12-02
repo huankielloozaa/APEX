@@ -13,7 +13,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Open **Driver Comparison** to overlay the speed of two drivers on timed laps with a recorded start. Pick laps separately or select a lap number available for both drivers. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
 - Open **Lap Analysis** to see a driver's recorded lap times. **Pace** compresses the upper end of the time scale when unusually slow laps would obscure typical pace. **All laps** uses a linear scale. Select a lap to see sector durations and differences relative to that driver's best recorded lap, or open it in Driver Comparison when eligible.
 - Open **Tyre Strategy** to compare tyre compounds, stint lengths, recorded pit visits, and lap pace for up to two drivers on the same lap axis. Hover or pin a lap to see both drivers' times and compounds, or select a stint to inspect it in Lap Analysis.
-- Open **Telemetry** in the sidebar to view speed, throttle, brake, engine RPM, and gear for the fastest recorded lap. Sessions through 2025 also have a DRS chart. For sessions from 2026, OpenF1 telemetry does not currently include Active Aero or Overtake Mode states. Hover over one chart to highlight the same sample on the others. Switch back to **Overview** for the session results.
+- Open **Telemetry** to view speed, throttle, brake, engine RPM, and gear for any recorded driver and lap with available samples. The fastest recorded lap opens by default. Choose another driver or lap, or use the arrow buttons to step through laps. Sessions through 2025 also have a DRS chart. Hover over one chart to highlight the same sample on the others.
 - Switch between dark and light mode from the header or **Settings**. Settings also lets you choose km/h or mph for Telemetry and Driver Comparison, along with the default replay view and speed. Preferences are stored in the browser. **Reset to defaults** restores dark mode, km/h, the track map, and 12× replay.
 
 ## Screenshots
@@ -22,9 +22,9 @@ APEX is an independent educational project for exploring historical Formula 1 se
 
 ![Dark mode Overview with the classification and circuit map for the 2023 Singapore Grand Prix](docs/overview.png)
 
-### Light mode · Fastest Lap Telemetry
+### Light mode · Lap Telemetry
 
-![Light mode Telemetry with speed, throttle, and brake charts for the 2023 Singapore Grand Prix](docs/telemetry-light.png)
+![Light mode Telemetry with driver and lap selectors and the speed chart for the 2023 Singapore Grand Prix](docs/telemetry-light.png)
 
 ## Quick start
 
@@ -54,7 +54,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn backend.main:app --port 3000 --reload
 ```
 
-Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http://127.0.0.1:3000/docs). To see the telemetry, load **2023 → Singapore Grand Prix → Race** and open **Telemetry**.
+Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http://127.0.0.1:3000/docs). The dashboard opens the latest completed Grand Prix of the current season, or the latest completed race from an earlier season if the current one has none. To reproduce the screenshots, load **2023 → Singapore Grand Prix → Race**. Loading another session keeps the active tab open and refreshes its data.
 
 ## API
 
@@ -73,7 +73,7 @@ Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http:/
 
 For championship progression, use `drivers` or `constructors` as `kind`. A round without recorded standings has an empty `points` object and `leader_points: null`.
 
-The telemetry endpoint keeps its original `/speed` path. Each point uses seconds from the start of the lap.
+The telemetry endpoint keeps its original `/speed` path. Each point uses seconds from the start of the lap. When a timing boundary can be inferred from the next lap, the API reports `timing_estimated`. If a time window cannot be determined, it returns an empty `points` array with `timing_unavailable: true`.
 The `drs_state` field uses `0` for off, `1` for eligible once in the activation zone, and `2` for on. Missing or unknown OpenF1 codes produce `null`. From 2026 onward, `drs_applicable` is false and `drs_state` is always `null`.
 
 ## Architecture and tests

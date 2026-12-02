@@ -12,8 +12,8 @@
       }
     } catch {}
   </script>
-  <link rel="stylesheet" href="/static/app.css?v=25">
-  <script type="module" src="/static/app.js?v=29"></script>
+  <link rel="stylesheet" href="/static/app.css?v=26">
+  <script type="module" src="/static/app.js?v=31"></script>
 </head>
 <body>
   <header class="app-header">
@@ -50,9 +50,18 @@
           <button id="load" class="primary" disabled>Load Session</button>
         </form>
         <div id="status" role="status" hidden></div>
+        <p id="session-view-note" class="empty" role="status" hidden></p>
       </div>
       <section id="metrics" class="metrics" aria-label="Session metrics"></section>
-      <section id="telemetry-panel" aria-label="Fastest lap telemetry" hidden>
+      <section id="telemetry-panel" aria-label="Lap telemetry" hidden>
+        <div class="card telemetry-controls" id="telemetry-controls" hidden>
+          <label>DRIVER<select id="telemetry-driver"></select></label>
+          <label>LAP<select id="telemetry-lap"></select></label>
+          <div class="telemetry-lap-nav" role="group" aria-label="Browse laps">
+            <button type="button" class="secondary" id="telemetry-prev" aria-label="Previous lap">‹</button>
+            <button type="button" class="secondary" id="telemetry-next" aria-label="Next lap">›</button>
+          </div>
+        </div>
         <div class="telemetry-meta">
           <strong id="telemetry-caption"></strong>
           <span id="telemetry-status" role="status"></span>

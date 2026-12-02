@@ -130,7 +130,12 @@ select { display: block; width: 100%; margin-top: 6px; height: 42px; padding: 0 
 .metric:last-child strong { color: var(--link); }
 .details { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
 .side { display: grid; gap: 20px; min-width: 0; }
+.telemetry-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)) auto; gap: 12px; align-items: end; padding: 14px 20px; margin-bottom: 12px; }
+.telemetry-lap-nav { display: flex; gap: 6px; }
+.telemetry-lap-nav button { min-width: 42px; min-height: 42px; padding: 0; font-size: 20px; }
+.telemetry-lap-nav button:disabled { opacity: .48; cursor: default; }
 .telemetry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 12px; }
+.telemetry-meta strong:empty { display: none; }
 .telemetry-meta strong { font-family: var(--mono); }
 .telemetry-meta [role="status"] { color: var(--muted); }
 .secondary { min-height: 34px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: inherit; cursor: pointer; }
@@ -404,6 +409,8 @@ dd { margin: 4px 0 0; font: 700 16px var(--mono); }
   .championship-series { grid-template-columns: minmax(0, 1fr); }
   .side { grid-template-columns: minmax(0, 1fr); }
   .telemetry-grid { grid-template-columns: minmax(0, 1fr); }
+  .telemetry-controls { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; }
+  .telemetry-controls label:first-child { grid-column: 1 / -1; }
   .trace-wide .plot { height: 180px; }
 }
 @media (max-width: 360px) {

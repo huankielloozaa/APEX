@@ -92,7 +92,7 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=25", "/static/app.js?v=29", "/static/telemetry.js?v=7",
+    for path in ("/", "/static/app.css?v=26", "/static/app.js?v=31", "/static/telemetry.js?v=8",
                  "/static/comparison.js?v=5", "/static/lap-analysis.js?v=7", "/static/tyre-strategy.js?v=3",
                  "/static/replay.js?v=5", "/static/replay-map.js?v=3", "/static/championship.js?v=7",
                  "/static/championship-progression.js?v=3", "/static/settings.js?v=2", "/static/theme.js?v=1"):
@@ -431,3 +431,32 @@ def test_selected_lap_uses_its_own_telemetry_window(client, monkeypatch):
     assert result.json()["points"][0]["elapsed_seconds"] == 1
     assert calls[-1].url.params["date>"] == "2024-06-02T13:02:00+00:00"
     assert calls[-1].url.params["date<"] == "2024-06-02T13:03:25+00:00"
+
+
+@pytest.mark.parametrize(("start", "duration"), [(None, 60), ("2024-06-02T13:00:00Z", None)])
+def test_telemetry_can_estimate_one_missing_lap_boundary(client, monkeypatch, start, duration):
+    api, _, calls = client
+    monkeypatch.setitem(DATA, "laps", [
+        {"driver_number": 44, "lap_number": 1, "date_start": start, "lap_duration": duration},
+        {"driver_number": 16, "lap_number": 2, "date_start": "2024-06-02T13:01:10Z"},
+        {"driver_number": 44, "lap_number": 2, "date_start": "2024-06-02T13:01:00Z"},
+    ])
+    result = api.get("/api/v1/sessions/42/drivers/44/laps/1/speed")
+    assert result.status_code == 200
+    assert result.json()["timing_estimated"] is True
+    assert result.json()["points"][0]["elapsed_seconds"] == 0.5
+    assert calls[-1].url.params["date>"] == "2024-06-02T13:00:00+00:00"
+    assert calls[-1].url.params["date<"] == "2024-06-02T13:01:00+00:00"
+
+
+def test_telemetry_does_not_estimate_a_lap_across_missing_lap_numbers(client, monkeypatch):
+    api, _, calls = client
+    monkeypatch.setitem(DATA, "laps", [
+        {"driver_number": 44, "lap_number": 1, "date_start": "2024-06-02T13:00:00Z", "lap_duration": None},
+        {"driver_number": 44, "lap_number": 3, "date_start": "2024-06-02T13:02:00Z"},
+    ])
+    result = api.get("/api/v1/sessions/42/drivers/44/laps/1/speed")
+    assert result.status_code == 200
+    assert result.json()["timing_unavailable"] is True
+    assert result.json()["points"] == []
+    assert all(not call.url.path.endswith("/car_data") for call in calls)

@@ -2,11 +2,11 @@
 
 ## Co już działa
 
-Można wybrać sezon, Grand Prix i sesję, a potem zobaczyć klasyfikację, statystyki okrążeń, pogodę i mapę toru. Dane pochodzą z OpenF1. APEX zapisuje pobrane odpowiedzi w SQLite, żeby nie pobierać ich za każdym razem od nowa.
+APEX otwiera ostatni ukończony wyścig bieżącego sezonu, a przed pierwszym GP wybiera ostatni wyścig z wcześniejszego sezonu. Można wybrać dowolny dostępny sezon, Grand Prix i sesję. Załadowanie sesji zachowuje otwartą zakładkę. Dane pochodzą z OpenF1 i są zapisywane w lokalnej pamięci podręcznej SQLite.
 
 ## Telemetria okrążenia
 
-Overview pokazuje klasyfikację, mapę toru i pogodę. Widok Telemetry pokazuje prędkość, gaz, hamulec, obroty silnika (RPM) i bieg na najszybszym zarejestrowanym okrążeniu sesji. DRS jest dostępny dla sesji do 2025 roku włącznie. Wykresy biegu i DRS mają linie schodkowe. Wykres DRS pokazuje stany Off, Eligible i On, a braki danych tworzą przerwy w przebiegu. Po najechaniu na jeden wykres pozostałe wskazują ten sam moment, jeśli mają próbkę. Zmiana sesji przywraca Overview.
+Overview pokazuje klasyfikację, mapę toru i pogodę. Widok Telemetry pokazuje prędkość, gaz, hamulec, obroty silnika (RPM) i bieg dla wybranego kierowcy i okrążenia. Domyślnie otwiera najszybsze okrążenie sesji. Strzałki przechodzą między okrążeniami kierowcy. DRS jest dostępny dla sesji do 2025 roku włącznie. Wykresy biegu i DRS mają linie schodkowe. Wykres DRS pokazuje stany Off, Eligible i On, a braki danych tworzą przerwy w przebiegu. Po najechaniu na jeden wykres pozostałe wskazują ten sam moment, jeśli mają próbkę.
 
 Sprawdziłem to na 47. okrążeniu Hamiltona w Singapurze w 2023 roku. OpenF1 zwrócił 353 próbki. Pierwsza pokazała 257 km/h i 10 726 obr./min po 0,039 s od początku okrążenia.
 

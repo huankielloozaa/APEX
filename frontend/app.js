@@ -1,5 +1,5 @@
 import { tone } from "./theme.js?v=1";
-import { prepareTelemetry, resetTelemetry, setTelemetrySpeedUnit } from "./telemetry.js?v=7";
+import { prepareTelemetry, resetTelemetry, setTelemetrySpeedUnit } from "./telemetry.js?v=8";
 import { renderComparison, speedByDistance } from "./comparison.js?v=5";
 import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=7";
 import { createTyreStrategy } from "./tyre-strategy.js?v=3";
@@ -25,14 +25,15 @@ let events = [];
 let pending;
 let catalogueStale = false;
 let loadTelemetry;
-let activeView;
+let activeView = overviewView;
 let overviewCircuit;
+let sessionLoaded = false;
 
 const views = [
   [overviewView, "session-overview", "Session Overview",
     "Explore timing, classification and conditions from historical Formula 1 sessions."],
-  [telemetryView, "telemetry-panel", "Fastest Lap Telemetry",
-    "Hover over a chart to highlight the same sample across all channels."],
+  [telemetryView, "telemetry-panel", "Lap Telemetry",
+    "Choose a driver and lap. Hover over a chart to highlight the same sample across all channels."],
   [replayView, "replay-panel", "Race Replay",
     "Follow recorded race positions lap by lap."],
   [comparisonView, "comparison-panel", "Driver Comparison",
@@ -66,12 +67,25 @@ function showView(selected = overviewView) {
       control.removeAttribute("aria-current");
     }
   }
-  if (selected === telemetryView) loadTelemetry();
-  if (selected === analysisView) lapAnalysis.open();
-  if (selected === tyreView) tyreStrategy.open();
-  if (selected === replayView) raceReplay.open();
-  else raceReplay.pause();
+  if (selected !== replayView) raceReplay.pause();
   if (selected === championshipView) championship.open(season.value);
+  openSessionView();
+}
+
+function openSessionView() {
+  const note = get("session-view-note");
+  const unavailable = sessionLoaded && activeView.disabled;
+  note.hidden = !unavailable;
+  if (unavailable) {
+    note.textContent = activeView === replayView
+      ? "Race Replay is available for races and sprints."
+      : activeView.textContent + " is unavailable for this session.";
+  }
+  if (!sessionLoaded || unavailable) return;
+  if (activeView === telemetryView) loadTelemetry?.();
+  if (activeView === analysisView) lapAnalysis.open();
+  if (activeView === tyreView) tyreStrategy.open();
+  if (activeView === replayView) raceReplay.open();
 }
 
 function write(id, value) {
@@ -396,6 +410,8 @@ function weather(row) {
 }
 
 function reset(message) {
+  sessionLoaded = false;
+  get("session-view-note").hidden = true;
   overviewCircuit = undefined;
   resetTelemetry();
   loadTelemetry = undefined;
@@ -406,7 +422,6 @@ function reset(message) {
   analysisView.disabled = true;
   tyreView.disabled = true;
   replayView.disabled = true;
-  if (activeView !== championshipView && activeView !== settingsView) showView();
   telemetryView.disabled = true;
   metrics();
   weather();
@@ -480,10 +495,12 @@ async function loadSession() {
     write("context", [event?.meeting_name, data.session.session_name].filter(Boolean).join(" · "));
     write("location", event ? event.circuit_short_name + " · " + event.country_name : "Circuit unavailable");
     weather(data.weather);
-    loadTelemetry = prepareTelemetry(data.session.session_key, data.fastest_lap);
+    const analysisDrivers = data.lap_analysis_drivers ?? [];
+    loadTelemetry = prepareTelemetry(data.session.session_key, analysisDrivers, data.fastest_lap, {
+      request, options, lapTime,
+    });
     telemetryView.disabled = !loadTelemetry;
     prepareComparison(data.session.session_key, data.comparison_laps ?? []);
-    const analysisDrivers = data.lap_analysis_drivers ?? [];
     lapAnalysis.prepare(data.session.session_key, analysisDrivers, data.fastest_lap?.driver_number);
     analysisView.disabled = !analysisDrivers.length;
     tyreStrategy.prepare(data.session.session_key, analysisDrivers, data.fastest_lap?.driver_number);
@@ -496,6 +513,8 @@ async function loadSession() {
     const messages = [...data.warnings];
     if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
     status(messages.join(" "), messages.length ? loadSession : null);
+    sessionLoaded = true;
+    openSessionView();
     await loadCircuit(key, signal, event);
   } catch (error) {
     if (!signal.aborted) {
@@ -507,6 +526,22 @@ async function loadSession() {
   }
 }
 
+function latestRace(events) {
+  let latest;
+  let latestEnd = -Infinity;
+  for (const event of events) {
+    for (const race of event.sessions) {
+      if (race.session_name !== "Race") continue;
+      const end = Date.parse(race.date_end);
+      if (end > latestEnd) {
+        latestEnd = end;
+        latest = { event, race };
+      }
+    }
+  }
+  return latest;
+}
+
 async function loadCatalogue(initial = false) {
   const signal = start();
   events = [];
@@ -515,18 +550,27 @@ async function loadCatalogue(initial = false) {
   reset("Loading historical session catalogue…");
   status("Loading historical session catalogue…");
   try {
-    const data = await request("/seasons/" + season.value, signal);
-    if (signal.aborted) return;
-    events = data.events;
-    catalogueStale = data.stale;
-    options(meeting, events.map((row) => [row.meeting_key, row.meeting_name]));
-    if (initial && events.some((row) => row.meeting_key === 1219)) meeting.value = 1219;
-    sessions();
-    if (session.value) await loadSession();
-    else {
-      reset("No completed sessions are available.");
-      status("No completed sessions are available for this season.", () => loadCatalogue());
+    for (const year of initial ? seasons : [season.value]) {
+      const data = await request("/seasons/" + year, signal);
+      if (signal.aborted) return;
+      const latest = initial ? latestRace(data.events) : null;
+      if (initial && !latest) continue;
+
+      events = data.events;
+      catalogueStale = data.stale;
+      season.value = String(year);
+      options(meeting, events.map((row) => [row.meeting_key, row.meeting_name]));
+      if (latest) meeting.value = String(latest.event.meeting_key);
+      sessions();
+      if (latest) session.value = String(latest.race.session_key);
+      if (session.value) {
+        await loadSession();
+        return;
+      }
     }
+    const message = initial ? "No completed Grand Prix races are available." : "No completed sessions are available for this season.";
+    reset(message);
+    status(message, () => loadCatalogue(initial));
   } catch (error) {
     if (signal.aborted) return;
     reset("Session catalogue unavailable.");
@@ -545,7 +589,6 @@ const current = new Date().getUTCFullYear();
 const seasons = Array.from({ length: current - 2022 }, (_, index) => current - index);
 const championship = createChampionship({ request, options, years: seasons });
 options(season, seasons.map((year) => [year, year]));
-season.value = "2023";
 season.onchange = () => loadCatalogue();
 meeting.onchange = () => { sessions(); selectionChanged(); };
 session.onchange = selectionChanged;
