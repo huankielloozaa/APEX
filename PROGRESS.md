@@ -40,8 +40,14 @@ Wykres historii pozycji i tabela przesuwają się razem z odtwarzaniem. Podsumow
 
 Mapa odtwarza rzeczywiste próbki pozycji samochodów, gdy są dostępne, przy prędkości 12×. Pozycje między bliskimi próbkami są interpolowane. Długie przerwy nie tworzą wymyślonych trajektorii. Można przewijać czas wewnątrz okrążenia lub wrócić do widoku Position history.
 
+## Klasyfikacja mistrzostw
+
+Championship pokazuje klasyfikację kierowców i konstruktorów po wybranym Grand Prix. Punkty i kolejność pochodzą z gotowej klasyfikacji OpenF1. Różnica do lidera jest liczona z tych sum.
+
+Złota korona i wyróżnienie rundy opierają się na potwierdzeniach Formula 1. Karta pokazuje status mistrza od rundy zdobycia tytułu, a we wcześniejszych rundach wyróżnia lidera.
+
 ## Co dalej
 
-- Championship — klasyfikacja kierowców i zespołów według sezonu i rundy.
+- Championship — wykres narastania punktów między rundami.
 - Settings — lokalne preferencje, m.in. jednostki i szybkość odtwarzania.
 - Active Aero i Overtake Mode — sprawdzić, czy pojawią się wiarygodne dane z rzeczywistymi stanami, i wtedy rozważyć dodanie wykresów.

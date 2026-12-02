@@ -3,6 +3,7 @@ import { renderComparison, speedByDistance } from "./comparison.js?v=3";
 import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=6";
 import { createTyreStrategy } from "./tyre-strategy.js?v=2";
 import { createRaceReplay } from "./replay.js?v=3";
+import { createChampionship } from "./championship.js?v=2";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -14,11 +15,13 @@ const comparisonView = get("comparison-view");
 const analysisView = get("analysis-view");
 const tyreView = get("tyre-view");
 const replayView = get("replay-view");
+const championshipView = get("championship-view");
 const dash = "—";
 let events = [];
 let pending;
 let catalogueStale = false;
 let loadTelemetry;
+let activeView;
 
 const views = [
   [overviewView, "session-overview", "Overview", "Session Overview",
@@ -33,9 +36,13 @@ const views = [
     "Follow a driver’s pace through the session and inspect individual laps."],
   [tyreView, "tyre-panel", "Tyre Strategy", "Tyre Strategy",
     "Compare tyre stints, pit visits and pace on the same lap axis."],
+  [championshipView, "championship-panel", "Championship", "Championship",
+    "See the drivers’ and constructors’ standings after any completed Grand Prix."],
 ];
 
 function showView(selected = overviewView) {
+  activeView = selected;
+  get("session-controls").hidden = selected === championshipView;
   get("metrics").hidden = selected !== overviewView && selected !== telemetryView;
   for (const [control, panel, name, title, intro] of views) {
     const active = control === selected;
@@ -54,6 +61,7 @@ function showView(selected = overviewView) {
   if (selected === tyreView) tyreStrategy.open();
   if (selected === replayView) raceReplay.open();
   else raceReplay.pause();
+  if (selected === championshipView) championship.open(season.value);
 }
 
 function write(id, value) {
@@ -374,7 +382,7 @@ function reset(message) {
   analysisView.disabled = true;
   tyreView.disabled = true;
   replayView.disabled = true;
-  showView();
+  if (activeView !== championshipView) showView();
   telemetryView.disabled = true;
   metrics();
   weather();
@@ -509,7 +517,9 @@ function selectionChanged() {
 }
 
 const current = new Date().getUTCFullYear();
-options(season, Array.from({ length: current - 2022 }, (_, index) => [current - index, current - index]));
+const seasons = Array.from({ length: current - 2022 }, (_, index) => current - index);
+const championship = createChampionship({ request, options, years: seasons });
+options(season, seasons.map((year) => [year, year]));
 season.value = "2023";
 season.onchange = () => loadCatalogue();
 meeting.onchange = () => { sessions(); selectionChanged(); };
@@ -521,6 +531,7 @@ comparisonView.onclick = () => showView(comparisonView);
 analysisView.onclick = () => showView(analysisView);
 tyreView.onclick = () => showView(tyreView);
 replayView.onclick = () => showView(replayView);
+championshipView.onclick = () => showView(championshipView);
 for (const selectors of comparisonSelectors) {
   selectors.driver.onchange = () => {
     updateLapOptions(selectors);

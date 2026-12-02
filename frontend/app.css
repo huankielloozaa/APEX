@@ -101,6 +101,39 @@ select { display: block; width: 100%; margin-top: 6px; height: 39px; padding: 0 
 .plot.comparison-plot { height: 300px; }
 .plot.comparison-delta-plot { height: 185px; }
 #analysis-panel { display: grid; gap: 12px; margin-top: 16px; }
+#championship-panel { display: grid; gap: 12px; }
+.championship-controls { display: grid; grid-template-columns: minmax(100px, 160px) minmax(0, 360px) auto; gap: 10px 14px; align-items: end; padding: 14px; }
+.championship-controls .comparison-mode { justify-self: end; }
+.championship-rail { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 18px; padding: 10px 14px; }
+.championship-rounds { flex: 1 1 400px; min-width: 0; }
+#championship-round-track { position: relative; display: flex; align-items: center; gap: 4px; overflow-x: auto; padding: 4px 3px; }
+.championship-round-marker { flex: 0 0 20px; position: relative; height: 23px; padding: 0; background: transparent; border: 0; border-radius: 3px; cursor: pointer; }
+.championship-round-marker::after { content: ""; position: absolute; inset: 8px 4px; background: #394457; border-radius: 3px; }
+.championship-round-marker:hover::after { background: #a6b8d5; }
+.championship-round-marker[aria-current]::after { inset: 6px 3px; background: #ff777c; }
+.championship-round-marker.championship-title-marker::after { inset: 6px 4px; background: #ffd18b; }
+.championship-round-marker.championship-title-marker[aria-current]::after { box-shadow: 0 0 0 2px #745730; }
+.championship-round-marker:focus-visible { outline-offset: 0; }
+.championship-title-jump { display: inline-flex; gap: 7px; align-items: center; color: #ffda9d; border-color: #664c2b; background: #251e16; font-size: 12px; }
+.championship-title-jump:disabled { cursor: default; }
+.championship-crown { display: inline-block; flex: none; width: 15px; height: 12px; background: linear-gradient(160deg, #fff1bd, #f8b850); clip-path: polygon(0 22%, 27% 47%, 50% 0, 73% 47%, 100% 22%, 86% 93%, 14% 93%); }
+.championship-leader { --standings-accent: #ff9397; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 18px 20px; border-left: 3px solid var(--standings-accent); background: linear-gradient(115deg, #211824, var(--panel) 64%); }
+.championship-leader.championship-clinched { --standings-accent: #ffd18b; background: linear-gradient(115deg, #302417, var(--panel) 64%); border-color: #53422b; border-left-color: var(--standings-accent); }
+.championship-leader-main { display: flex; align-items: center; gap: 14px; }
+.championship-leader-main .championship-crown { width: 36px; height: 28px; }
+.championship-leader-main small { color: var(--standings-accent); font-weight: 750; }
+.championship-leader-main h2 { margin: 3px 0; font-size: clamp(24px, 3.2vw, 37px); font-weight: 800; letter-spacing: -.025em; }
+.championship-leader-main p { margin: 0; color: var(--muted); font-size: 12px; }
+.championship-leader-main a { display: inline-block; margin-top: 5px; color: var(--standings-accent); text-decoration: underline; font-size: 11px; }
+.championship-leader-numbers { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.championship-leader-numbers > div { min-width: 84px; padding-left: 12px; border-left: 1px solid #3c3742; }
+.championship-leader-numbers strong { display: block; margin-top: 3px; color: var(--standings-accent); font: 750 clamp(19px, 2.4vw, 28px) var(--mono); }
+.championship-standings .championship-winner-row > * { background: #262016; }
+.championship-standings .championship-winner-row th[scope="row"] { color: #ffda9d; background: #262016; }
+.championship-standings th[scope="row"] { background: transparent; color: inherit; font: 12px system-ui, sans-serif; }
+.championship-standings th:nth-last-child(-n + 2), .championship-standings td:nth-last-child(-n + 2) { text-align: right; }
+.championship-standings .championship-points { color: #edf0f6; font: 750 13px var(--mono); }
+.championship-standings .championship-gap { color: var(--muted); font: 12px var(--mono); }
 #replay-panel { display: grid; gap: 12px; margin-top: 16px; }
 #replay-result { display: grid; gap: 12px; }
 .replay-console { border-top-color: #673039; }
@@ -272,6 +305,8 @@ dd { margin: 4px 0 0; font: 700 16px var(--mono); }
   .analysis-sectors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tyre-controls { grid-template-columns: minmax(0, 1fr); }
   .replay-follow { margin-left: 0; max-width: none; }
+  .championship-controls { grid-template-columns: minmax(0, 1fr); }
+  .championship-controls .comparison-mode { justify-self: start; }
   .side { grid-template-columns: minmax(0, 1fr); }
   .telemetry-grid { grid-template-columns: minmax(0, 1fr); }
   .trace-wide .plot { height: 180px; }

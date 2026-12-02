@@ -8,6 +8,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
 - Open **Race Replay** in a completed race or sprint to watch car locations animate on the track at 12× speed when GPS data is available. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate.
+- Open **Championship** to view the drivers' and constructors' standings after a selected Grand Prix. The round tracker highlights officially confirmed title rounds, and a crown marks the champion from that round onward. Standings come from OpenF1 and title milestones are linked to Formula 1 reports.
 - Open **Driver Comparison** to overlay the speed of two drivers on timed laps with a recorded start. Pick laps separately or select a lap number available for both drivers. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
 - Open **Lap Analysis** to see a driver's recorded lap times. **Pace** compresses the upper end of the time scale when unusually slow laps would obscure typical pace. **All laps** uses a linear scale. Select a lap to see sector durations and differences relative to that driver's best recorded lap, or open it in Driver Comparison when eligible.
 - Open **Tyre Strategy** to compare tyre compounds, stint lengths, recorded pit visits, and lap pace for up to two drivers on the same lap axis. Hover or pin a lap to see both drivers' times and compounds, or select a stint to inspect it in Lap Analysis.
@@ -56,6 +57,7 @@ Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http:/
 | GET | `/api/v1/sessions/{key}/tyres` | Recorded tyre stints and laps with pit visits |
 | GET | `/api/v1/sessions/{key}/replay` | Recorded positions at approximate lap boundaries |
 | GET | `/api/v1/sessions/{key}/replay/laps/{lap_number}/locations` | Recorded car coordinates and position changes for one replay lap window |
+| GET | `/api/v1/sessions/{key}/championship` | Post-race standings and points gaps for drivers and constructors |
 | GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed` | Elapsed time, speed, throttle, raw brake values, RPM, gear, and DRS state for one lap |
 
 The telemetry endpoint keeps its original `/speed` path. Each point uses seconds from the start of the lap.
@@ -79,7 +81,7 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 
 ## Roadmap
 
-1. Add Championship with driver and team standings by season and round.
+1. Add championship points progression charts across rounds.
 2. Add Settings for local preferences, including units and replay speed.
 3. Investigate verified 2026 Active Aero and Overtake Mode telemetry sources. Add charts if actual state data becomes available.
 

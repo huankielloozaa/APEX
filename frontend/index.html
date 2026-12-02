@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=17">
-  <script type="module" src="/static/app.js?v=21"></script>
+  <link rel="stylesheet" href="/static/app.css?v=19">
+  <script type="module" src="/static/app.js?v=23"></script>
 </head>
 <body>
   <aside>
@@ -19,7 +19,7 @@
       <button id="comparison-view" type="button" aria-controls="comparison-panel" disabled>Driver Comparison</button>
       <button id="analysis-view" type="button" aria-controls="analysis-panel" disabled>Lap Analysis</button>
       <button id="tyre-view" type="button" aria-controls="tyre-panel" disabled>Tyre Strategy</button>
-      <button disabled>Championship</button>
+      <button id="championship-view" type="button" aria-controls="championship-panel">Championship</button>
       <button disabled>Settings</button><small>More modules in development</small>
     </nav>
     <div class="version">HISTORICAL DATA · v0.1</div>
@@ -30,13 +30,15 @@
       <div class="kicker">SESSION ANALYSIS</div>
       <h1 id="view-title">Session Overview</h1>
       <p class="intro" id="view-intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
-      <form id="filters" class="card filters">
-        <label>SEASON<select id="season"></select></label>
-        <label>GRAND PRIX<select id="meeting" disabled></select></label>
-        <label>SESSION<select id="session" disabled></select></label>
-        <button id="load" class="primary" disabled>Load Session</button>
-      </form>
-      <div id="status" role="status" hidden></div>
+      <div id="session-controls">
+        <form id="filters" class="card filters">
+          <label>SEASON<select id="season"></select></label>
+          <label>GRAND PRIX<select id="meeting" disabled></select></label>
+          <label>SESSION<select id="session" disabled></select></label>
+          <button id="load" class="primary" disabled>Load Session</button>
+        </form>
+        <div id="status" role="status" hidden></div>
+      </div>
       <section id="metrics" class="metrics" aria-label="Session metrics"></section>
       <section id="telemetry-panel" aria-label="Fastest lap telemetry" hidden>
         <div class="telemetry-meta">
@@ -294,6 +296,55 @@
             </div>
           </div>
           <p id="tyre-pace-status" class="empty" role="status" hidden></p>
+        </section>
+      </section>
+      <section id="championship-panel" aria-label="Championship" hidden>
+        <div class="card championship-controls">
+          <label>SEASON<select id="championship-season"></select></label>
+          <label>GRAND PRIX<select id="championship-round" disabled></select></label>
+          <div class="comparison-mode" role="group" aria-label="Standings type">
+            <label><input id="championship-drivers" type="radio" name="championship-mode" checked><span>Drivers</span></label>
+            <label><input id="championship-constructors" type="radio" name="championship-mode"><span>Constructors</span></label>
+          </div>
+        </div>
+        <div class="card championship-rail" id="championship-rail" hidden>
+          <div class="championship-rounds">
+            <small>COMPLETED GRAND PRIX</small>
+            <div id="championship-round-track" role="group" aria-label="Completed Grand Prix rounds"></div>
+          </div>
+          <button type="button" class="secondary championship-title-jump" id="championship-title-jump" hidden>
+            <span class="championship-crown" aria-hidden="true"></span>
+            <span id="championship-title-jump-label"></span>
+          </button>
+        </div>
+        <div class="analysis-status">
+          <p id="championship-status" role="status" hidden></p>
+          <button id="championship-retry" class="secondary" type="button" hidden>Retry</button>
+        </div>
+        <section id="championship-leader" class="card championship-leader" aria-labelledby="championship-leader-name" hidden>
+          <div class="championship-leader-main">
+            <span class="championship-crown" id="championship-crown" aria-hidden="true" hidden></span>
+            <div>
+              <small id="championship-leader-status"></small>
+              <h2 id="championship-leader-name"></h2>
+              <p id="championship-leader-context"></p>
+              <a id="championship-title-source" target="_blank" rel="noopener noreferrer" hidden>Official confirmation ↗</a>
+            </div>
+          </div>
+          <div class="championship-leader-numbers">
+            <div><small>POINTS</small><strong id="championship-leader-points"></strong></div>
+            <div><small>LEAD OVER P2</small><strong id="championship-leader-advantage"></strong></div>
+          </div>
+        </section>
+        <section id="championship-table" class="card" aria-labelledby="championship-table-title" hidden>
+          <header><h2 id="championship-table-title"></h2><p id="championship-table-context"></p></header>
+          <div class="table-wrap">
+            <table class="championship-standings">
+              <thead><tr><th scope="col">POS</th><th scope="col" id="championship-name-heading">DRIVER</th><th scope="col" id="championship-team-heading">TEAM</th><th scope="col">POINTS</th><th scope="col">GAP TO LEADER</th></tr></thead>
+              <tbody id="championship-rows"></tbody>
+            </table>
+            <p id="championship-empty" class="empty" hidden></p>
+          </div>
         </section>
       </section>
       <div id="session-overview" class="details">

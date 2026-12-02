@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.main import create_app
+from backend.services.title_milestones import title_milestones
 
 SESSION = {
     "session_key": 42, "meeting_key": 7, "session_name": "Race",
@@ -13,6 +14,16 @@ DATA = {
     "meetings": [{"meeting_key": 7, "meeting_name": "Test GP", "date_start": SESSION["date_start"]}],
     "drivers": [{"driver_number": 44, "name_acronym": "TST"}],
     "session_result": [{"driver_number": 44, "position": 1}],
+    "championship_drivers": [
+        {"driver_number": 16, "position_current": 2, "points_current": 92, "points_start": 84},
+        {"driver_number": 44, "position_current": 1, "points_current": 99.5, "points_start": 75.5},
+        {"driver_number": 55, "position_current": 3, "points_current": 92},
+        {"driver_number": 63, "position_current": None, "points_current": 70},
+    ],
+    "championship_teams": [
+        {"team_name": "Second team", "position_current": 2, "points_current": 180},
+        {"team_name": "First team", "position_current": 1, "points_current": 191.5},
+    ],
     "laps": [
         {"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "date_start": SESSION["date_start"]},
         {"driver_number": 16, "lap_number": 1, "lap_duration": 83.0, "date_start": None,
@@ -74,9 +85,9 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=17", "/static/app.js?v=21", "/static/telemetry.js?v=5",
+    for path in ("/", "/static/app.css?v=19", "/static/app.js?v=23", "/static/telemetry.js?v=5",
                  "/static/comparison.js?v=3", "/static/lap-analysis.js?v=6", "/static/tyre-strategy.js?v=2",
-                 "/static/replay.js?v=3", "/static/replay-map.js?v=1"):
+                 "/static/replay.js?v=3", "/static/replay-map.js?v=1", "/static/championship.js?v=2"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -86,9 +97,57 @@ def test_frontend_revalidates_cached_assets(client):
 
 def test_catalogue(client):
     api, _, _ = client
-    assert api.get("/api/v1/seasons/2024").json()["events"][0]["sessions"] == [SESSION]
+    data = api.get("/api/v1/seasons/2024").json()
+    assert data["events"][0]["sessions"] == [SESSION]
+    assert data["championship_titles"]["drivers"]["meeting_key"] == 1250
+    assert data["championship_titles"]["constructors"]["winner"] == "McLaren"
     assert api.get("/api/v1/seasons/2022").status_code == 422
     assert api.get("/api/v1/sessions/99/overview").status_code == 404
+
+
+def test_title_milestones_keep_sprint_context_and_do_not_guess_unknown_years():
+    assert title_milestones(2023)["drivers"]["session_name"] == "Sprint"
+    assert title_milestones(2026)["drivers"]["winner"] == 12
+    assert title_milestones(2026)["constructors"]["meeting_key"] == 1299
+    assert title_milestones(2099) == {}
+
+
+def test_championship_uses_post_race_points_and_source_order(client, monkeypatch):
+    api, _, _ = client
+    monkeypatch.setitem(DATA, "drivers", [
+        {"driver_number": 44, "name_acronym": "TST", "full_name": "Test Driver",
+         "team_name": "First team", "team_colour": "A1B2C3"},
+    ])
+    response = api.get("/api/v1/sessions/42/championship")
+    assert response.status_code == 200
+    data = response.json()
+    assert [(row["driver_number"], row["position"], row["points"], row["gap_to_leader"])
+            for row in data["drivers"]] == [(44, 1, 99.5, 0), (16, 2, 92, 7.5), (55, 3, 92, 7.5)]
+    assert data["drivers"][0]["name"] == "Test Driver"
+    assert data["drivers"][1]["name"] is None
+    assert data["constructors"] == [
+        {"team_name": "First team", "position": 1, "points": 191.5, "gap_to_leader": 0, "colour": "A1B2C3"},
+        {"team_name": "Second team", "position": 2, "points": 180, "gap_to_leader": 11.5, "colour": None},
+    ]
+
+
+def test_championship_keeps_driver_standings_if_constructors_are_unavailable(client):
+    api, failures, _ = client
+    failures["championship_teams"] = 502
+    response = api.get("/api/v1/sessions/42/championship")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["drivers"]
+    assert not data["constructors"]
+    assert data["warnings"] == ["Constructor standings could not be loaded from OpenF1."]
+    assert data["retryable"] is True
+
+
+def test_championship_does_not_use_sprint_only_standings(client, monkeypatch):
+    api, _, calls = client
+    monkeypatch.setitem(DATA, "sessions", [dict(SESSION, session_name="Sprint")])
+    assert api.get("/api/v1/sessions/42/championship").status_code == 422
+    assert all("championship" not in call.url.path for call in calls)
 
 
 def test_overview_with_cache(client):
