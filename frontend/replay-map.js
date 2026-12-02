@@ -1,3 +1,4 @@
+import { tone } from "./theme.js?v=1";
 const get = (id) => document.getElementById(id);
 
 function locationAt(track, time) {
@@ -86,7 +87,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
         if (index === 0) context.moveTo(x, y);
         else context.lineTo(x, y);
       });
-      for (const [width, colour] of [[15, "#181f2c"], [9, "#425471"], [2, "#8193ad"]]) {
+      for (const [width, colour] of [[15, tone("#181f2c", "#e0e3e9")], [9, tone("#425471", "#b1b8c5")], [2, tone("#8193ad", "#697785")]]) {
         context.lineWidth = width;
         context.strokeStyle = colour;
         context.stroke();
@@ -102,16 +103,16 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
       const [x, y] = project(location);
       if (x < 7 || x > canvas.width - 7 || y < 7 || y > canvas.height - 7) continue;
       if (number === follow || number === leader) highlighted.push([number, x, y]);
-      else dot(x, y, 4, "#a2afc2");
+      else dot(x, y, 4, tone("#a2afc2", "#666e7b"));
     }
     for (const [number, x, y] of highlighted) {
-      const colour = number === follow ? "#70cbff" : "#ffd18b";
+      const colour = number === follow ? tone("#70cbff", "#00699d") : tone("#ffd18b", "#805100");
       dot(x, y, 7, colour);
       if (number === leader && number === follow) {
         context.beginPath();
         context.arc(x, y, 10, 0, Math.PI * 2);
         context.lineWidth = 2;
-        context.strokeStyle = "#ffd18b";
+        context.strokeStyle = tone("#ffd18b", "#805100");
         context.stroke();
       }
       const label = driverLabel(number);
@@ -119,7 +120,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
       const width = context.measureText(label).width + 12;
       const labelX = x + 12 + width <= canvas.width ? x + 12 : x - width - 12;
       const labelY = Math.max(2, y + (number === leader ? -23 : 8));
-      context.fillStyle = "#0e1420";
+      context.fillStyle = tone("#0e1420", "#fff");
       context.fillRect(labelX, labelY, width, 20);
       context.fillStyle = colour;
       context.fillText(label, labelX + 6, labelY + 15);
@@ -132,7 +133,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
     context.fillStyle = colour;
     context.fill();
     context.lineWidth = 2;
-    context.strokeStyle = "#0c111a";
+    context.strokeStyle = tone("#0c111a", "#fff");
     context.stroke();
   }
 

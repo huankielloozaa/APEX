@@ -1,5 +1,8 @@
+import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
 const get = (id) => document.getElementById(id);
-const colours = ["#62ccff", "#ff8087", "#88d6a8"];
+const colours = [
+  chartTone("#62ccff", "#00699d"), chartTone("#ff8087", "#b72b39"), chartTone("#88d6a8", "#22734b"),
+];
 const MAX_SERIES = colours.length;
 const shortEvent = ({ name }) => name.replace(/ Grand Prix$/, "");
 
@@ -150,11 +153,11 @@ export function createChampionshipProgression({ request, options, pointsFormat, 
           const x = scales.x.getPixelForValue(selectedIndex);
           const left = Math.max(chartArea.left, x - 8);
           const right = Math.min(chartArea.right, x + 8);
-          ctx.fillStyle = "rgba(165, 200, 240, .13)";
+          ctx.fillStyle = tone("#a5c8f021", "#0066cc17");
           ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
-          if (selectedIndex !== titleIndex) marker(selectedIndex, "#a9bdd5", []);
+          if (selectedIndex !== titleIndex) marker(selectedIndex, tone("#a9bdd5", "#56718d"), []);
         }
-        marker(titleIndex, "#ffd18b", [6, 4]);
+        marker(titleIndex, tone("#ffd18b", "#805100"), [6, 4]);
         ctx.restore();
       },
       afterDatasetsDraw({ ctx, chartArea, scales }) {
@@ -162,7 +165,7 @@ export function createChampionshipProgression({ request, options, pointsFormat, 
         const x = scales.x.getPixelForValue(index);
         const labels = datasets.filter((series) => series.data[index] != null).map((series) => ({
           text: series.label.split(" · ")[0],
-          color: series.borderColor,
+          color: series.borderColor(),
           y: scales.y.getPixelForValue(series.data[index]),
         })).sort((a, b) => a.y - b.y);
         const spacing = 14;
@@ -217,9 +220,9 @@ export function createChampionshipProgression({ request, options, pointsFormat, 
             } },
           },
           scales: {
-            x: { type: "category", offset: true, ticks: { color: "#b3bfce", maxTicksLimit: 9 }, grid: { color: "#252a35" } },
-            y: { beginAtZero: true, reverse: showGap, ticks: { color: "#b3bfce" }, grid: { color: "#252a35" },
-              title: { display: true, text: metricName, color: "#b3bfce" } },
+            x: { type: "category", offset: true, ticks: { color: chartText, maxTicksLimit: 9 }, grid: { color: chartGrid } },
+            y: { beginAtZero: true, reverse: showGap, ticks: { color: chartText }, grid: { color: chartGrid },
+              title: { display: true, text: metricName, color: chartText } },
           },
         },
       });

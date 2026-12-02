@@ -14,9 +14,17 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Open **Lap Analysis** to see a driver's recorded lap times. **Pace** compresses the upper end of the time scale when unusually slow laps would obscure typical pace. **All laps** uses a linear scale. Select a lap to see sector durations and differences relative to that driver's best recorded lap, or open it in Driver Comparison when eligible.
 - Open **Tyre Strategy** to compare tyre compounds, stint lengths, recorded pit visits, and lap pace for up to two drivers on the same lap axis. Hover or pin a lap to see both drivers' times and compounds, or select a stint to inspect it in Lap Analysis.
 - Open **Telemetry** in the sidebar to view speed, throttle, brake, engine RPM, and gear for the fastest recorded lap. Sessions through 2025 also have a DRS chart. For sessions from 2026, OpenF1 telemetry does not currently include Active Aero or Overtake Mode states. Hover over one chart to highlight the same sample on the others. Switch back to **Overview** for the session results.
-- Open **Settings** to choose km/h or mph for Telemetry and Driver Comparison, along with the default replay view and speed. Preferences are stored in the browser. **Reset to defaults** restores km/h, the track map, and 12× replay.
+- Switch between dark and light mode from the header or **Settings**. Settings also lets you choose km/h or mph for Telemetry and Driver Comparison, along with the default replay view and speed. Preferences are stored in the browser. **Reset to defaults** restores dark mode, km/h, the track map, and 12× replay.
 
-![APEX Session Overview for the 2023 Singapore Grand Prix](docs/overview.png)
+## Screenshots
+
+### Dark mode · Session Overview
+
+![Dark mode Overview with the classification and circuit map for the 2023 Singapore Grand Prix](docs/overview.png)
+
+### Light mode · Fastest Lap Telemetry
+
+![Light mode Telemetry with speed, throttle, and brake charts for the 2023 Singapore Grand Prix](docs/telemetry-light.png)
 
 ## Quick start
 

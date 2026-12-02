@@ -1,5 +1,6 @@
+import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
 const get = (id) => document.getElementById(id);
-const paceColours = ["#62ccff", "#ff8b8b"];
+const paceColours = [chartTone("#ff6868", "#b72b39"), chartTone("#62ccff", "#00699d")];
 const axisGutter = 72;
 const compounds = new Map([
   ["SOFT", ["S", "soft", "Soft"]],
@@ -104,7 +105,7 @@ function stintRow(entry, lastLap, ticks, index, inspect, hover) {
   }
   content.append(summary);
   const driver = node("strong", "tyre-driver-code", entry.code);
-  driver.style.color = paceColours[index];
+  driver.dataset.paceSeries = String(index);
   row.append(driver, content);
   return row;
 }
@@ -170,7 +171,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
     const cards = visibleDrivers().map((entry, index) => {
       const card = node("div", "tyre-readout-driver");
       const label = node("strong", "", entry.code);
-      label.style.color = paceColours[index];
+      label.dataset.paceSeries = String(index);
       const duration = paceByDriver.get(entry.number)?.laps.get(lap);
       const stint = entry.stints.find((part) => part.lap_start <= lap && lap <= part.lap_end);
       let context = "—";
@@ -222,7 +223,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
       beforeDatasetsDraw(plot) {
         const { ctx, chartArea, scales } = plot;
         ctx.save();
-        ctx.strokeStyle = "#252a35";
+        ctx.strokeStyle = chartGrid();
         ctx.beginPath();
         for (const lap of ticks) {
           const x = scales.x.getPixelForValue(lap - 1);
@@ -238,7 +239,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
         const { ctx, chartArea, scales } = plot;
         const x = scales.x.getPixelForValue(lap - 1);
         ctx.save();
-        ctx.strokeStyle = "#d4dde9";
+        ctx.strokeStyle = tone("#d4dde9", "#51515a");
         ctx.beginPath();
         ctx.moveTo(x, chartArea.top);
         ctx.lineTo(x, chartArea.bottom);
@@ -268,9 +269,9 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
           y: {
             afterFit: (axis) => { axis.width = axisGutter; },
             max: scale.max,
-            ticks: { color: "#b3bfce", maxTicksLimit: 7, includeBounds: scale.limit == null,
+            ticks: { color: chartText, maxTicksLimit: 7, includeBounds: scale.limit == null,
               callback: (value) => lapTime(scale.actualTime(value)) },
-            grid: { color: "#252a35" },
+            grid: { color: chartGrid },
           },
         },
       },

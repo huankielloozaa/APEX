@@ -1,4 +1,4 @@
-import { createChampionshipProgression } from "./championship-progression.js?v=2";
+import { createChampionshipProgression } from "./championship-progression.js?v=3";
 
 const get = (id) => document.getElementById(id);
 const pointsFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
@@ -61,23 +61,29 @@ export function createChampionship({ request, options, years }) {
     return loadStandings();
   }
 
-  function updateRoundRail() {
-    for (const [key, button] of roundButtons) {
-      button.tabIndex = key === round.value ? 0 : -1;
-      if (key === round.value) button.setAttribute("aria-current", "true");
-      else button.removeAttribute("aria-current");
-    }
+  function revealActiveRound() {
     const active = roundButtons.get(round.value);
-    const event = rounds.get(round.value);
-    get("championship-rail-current").textContent = event
-      ? "R" + event.number + " · " + event.name + " · " + roundDate.format(new Date(event.session.date_start))
-      : "";
     if (active && roundTrack.clientWidth) {
       const start = active.offsetLeft;
       const end = start + active.offsetWidth;
       if (start < roundTrack.scrollLeft) roundTrack.scrollLeft = start;
       else if (end > roundTrack.scrollLeft + roundTrack.clientWidth) roundTrack.scrollLeft = end - roundTrack.clientWidth;
     }
+  }
+
+  new ResizeObserver(revealActiveRound).observe(roundTrack);
+
+  function updateRoundRail() {
+    for (const [key, button] of roundButtons) {
+      button.tabIndex = key === round.value ? 0 : -1;
+      if (key === round.value) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    }
+    const event = rounds.get(round.value);
+    get("championship-rail-current").textContent = event
+      ? "R" + event.number + " · " + event.name + " · " + roundDate.format(new Date(event.session.date_start))
+      : "";
+    revealActiveRound();
     const title = titleRound();
     titleJump.hidden = !title;
     if (title) {

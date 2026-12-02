@@ -1,10 +1,11 @@
-import { prepareTelemetry, resetTelemetry, setTelemetrySpeedUnit } from "./telemetry.js?v=6";
-import { renderComparison, speedByDistance } from "./comparison.js?v=4";
-import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=6";
-import { createTyreStrategy } from "./tyre-strategy.js?v=2";
-import { createRaceReplay } from "./replay.js?v=4";
-import { createChampionship } from "./championship.js?v=5";
-import { createSettings } from "./settings.js?v=1";
+import { tone } from "./theme.js?v=1";
+import { prepareTelemetry, resetTelemetry, setTelemetrySpeedUnit } from "./telemetry.js?v=7";
+import { renderComparison, speedByDistance } from "./comparison.js?v=5";
+import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=7";
+import { createTyreStrategy } from "./tyre-strategy.js?v=3";
+import { createRaceReplay } from "./replay.js?v=5";
+import { createChampionship } from "./championship.js?v=7";
+import { createSettings } from "./settings.js?v=2";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -18,43 +19,47 @@ const tyreView = get("tyre-view");
 const replayView = get("replay-view");
 const championshipView = get("championship-view");
 const settingsView = get("settings-view");
+const workspaceMenu = get("workspace-menu");
 const dash = "—";
 let events = [];
 let pending;
 let catalogueStale = false;
 let loadTelemetry;
 let activeView;
+let overviewCircuit;
 
 const views = [
-  [overviewView, "session-overview", "Overview", "Session Overview",
+  [overviewView, "session-overview", "Session Overview",
     "Explore timing, classification and conditions from historical Formula 1 sessions."],
-  [telemetryView, "telemetry-panel", "Telemetry", "Fastest Lap Telemetry",
+  [telemetryView, "telemetry-panel", "Fastest Lap Telemetry",
     "Hover over a chart to highlight the same sample across all channels."],
-  [replayView, "replay-panel", "Race Replay", "Race Replay",
+  [replayView, "replay-panel", "Race Replay",
     "Follow recorded race positions lap by lap."],
-  [comparisonView, "comparison-panel", "Driver Comparison", "Driver Comparison",
+  [comparisonView, "comparison-panel", "Driver Comparison",
     "Choose a timed lap for each driver. Distance is estimated from speed samples."],
-  [analysisView, "analysis-panel", "Lap Analysis", "Lap Analysis",
+  [analysisView, "analysis-panel", "Lap Analysis",
     "Follow a driver’s pace through the session and inspect individual laps."],
-  [tyreView, "tyre-panel", "Tyre Strategy", "Tyre Strategy",
+  [tyreView, "tyre-panel", "Tyre Strategy",
     "Compare tyre stints, pit visits and pace on the same lap axis."],
-  [championshipView, "championship-panel", "Championship", "Championship",
+  [championshipView, "championship-panel", "Championship",
     "See the drivers’ and constructors’ standings after any completed Grand Prix."],
-  [settingsView, "settings-panel", "Settings", "Settings",
-    "Customize speed units and replay. Preferences are stored in this browser."],
+  [settingsView, "settings-panel", "Settings",
+    "Customize appearance, speed units and replay. Preferences are stored in this browser."],
 ];
 
 function showView(selected = overviewView) {
   activeView = selected;
   get("session-controls").hidden = selected === championshipView || selected === settingsView;
   get("metrics").hidden = selected !== overviewView && selected !== telemetryView;
-  write("view-kicker", selected === settingsView ? "PREFERENCES" : "SESSION ANALYSIS");
-  for (const [control, panel, name, title, intro] of views) {
+  const menuWasOpen = workspaceMenu.getAttribute("aria-expanded") === "true";
+  workspaceMenu.setAttribute("aria-expanded", "false");
+  workspaceMenu.textContent = selected.textContent;
+  if (menuWasOpen) workspaceMenu.focus();
+  for (const [control, panel, title, intro] of views) {
     const active = control === selected;
     get(panel).hidden = !active;
     if (active) {
       control.setAttribute("aria-current", "page");
-      write("view-location", "Workspace / " + name);
       write("view-title", title);
       write("view-intro", intro);
     } else {
@@ -146,10 +151,15 @@ const tyreStrategy = createTyreStrategy({
   inspect(driverNumber, start, end) {
     lapAnalysis.focusStint(driverNumber, start, end);
     showView(analysisView);
-    analysisView.focus();
+    get("analysis-driver").focus();
   },
 });
 const settings = createSettings((values, previous) => {
+  if (values.theme !== previous.theme) {
+    for (const chart of Object.values(window.Chart?.instances ?? {})) chart.update("none");
+    if (overviewCircuit) draw(overviewCircuit);
+    raceReplay.redrawMap();
+  }
   if (values.speedUnit !== previous.speedUnit) {
     setTelemetrySpeedUnit(values.speedUnit);
     comparisonCharts?.setSpeedUnit(values.speedUnit);
@@ -386,6 +396,7 @@ function weather(row) {
 }
 
 function reset(message) {
+  overviewCircuit = undefined;
   resetTelemetry();
   loadTelemetry = undefined;
   prepareComparison(null, []);
@@ -428,7 +439,7 @@ function draw(points) {
   });
   ctx.lineWidth = 5;
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "#c2ccd9";
+  ctx.strokeStyle = tone("#f5f5f7", "#292933");
   ctx.stroke();
   canvas.hidden = false;
   get("map-state").hidden = true;
@@ -440,6 +451,7 @@ async function loadCircuit(key, signal, event) {
   try {
     const trace = await request("/sessions/" + key + "/circuit", signal);
     if (signal.aborted) return;
+    overviewCircuit = trace.points.length ? trace.points : undefined;
     raceReplay.setCircuit(key, trace.points);
     if (trace.points.length && draw(trace.points)) {
       const description = [event?.circuit_type, "#" + trace.driver_number, "Lap " + trace.lap_number];
@@ -546,6 +558,14 @@ tyreView.onclick = () => showView(tyreView);
 replayView.onclick = () => showView(replayView);
 championshipView.onclick = () => showView(championshipView);
 settingsView.onclick = () => showView(settingsView);
+workspaceMenu.onclick = () => workspaceMenu.setAttribute(
+  "aria-expanded", String(workspaceMenu.getAttribute("aria-expanded") !== "true"),
+);
+workspaceMenu.closest(".app-header").onkeydown = (event) => {
+  if (event.key !== "Escape" || workspaceMenu.getAttribute("aria-expanded") !== "true") return;
+  workspaceMenu.setAttribute("aria-expanded", "false");
+  workspaceMenu.focus();
+};
 for (const selectors of comparisonSelectors) {
   selectors.driver.onchange = () => {
     updateLapOptions(selectors);

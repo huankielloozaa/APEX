@@ -1,6 +1,6 @@
+import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
 const get = (id) => document.getElementById(id);
 const dash = "—";
-const muted = "#b3bfce";
 
 function paceLimit(durations) {
   if (durations.length < 5) return null;
@@ -113,15 +113,15 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
     const lapIsSelected = (index) => firstLap + index === Number(lapSelect.value);
     const datasets = [{
       data: times.map((time) => time == null ? null : scale.plotTime(time)),
-      borderColor: "#62ccff",
+      borderColor: chartTone("#62ccff", "#00699d"),
       borderWidth: 2,
       pointRadius: ({ dataIndex }) => {
         if (lapIsSelected(dataIndex) || lapIsBest(dataIndex)) return 5;
         return times[dataIndex - 1] == null && times[dataIndex + 1] == null ? 3 : 0;
       },
       pointHoverRadius: 5,
-      pointBackgroundColor: ({ dataIndex }) => lapIsBest(dataIndex) ? "#ffcc66" : "#62ccff",
-      pointBorderColor: ({ dataIndex }) => lapIsSelected(dataIndex) ? "#edf0f6" : "transparent",
+      pointBackgroundColor: ({ dataIndex }) => lapIsBest(dataIndex) ? tone("#ffcc66", "#805100") : tone("#62ccff", "#00699d"),
+      pointBorderColor: ({ dataIndex }) => lapIsSelected(dataIndex) ? tone("#edf0f6", "#1d1d1f") : "transparent",
       pointBorderWidth: 2,
       spanGaps: false,
     }];
@@ -145,18 +145,18 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
         },
         scales: {
           x: {
-            title: { display: true, text: "Lap", color: muted },
-            ticks: { color: muted, maxTicksLimit: 16 },
-            grid: { color: "#252a35" },
+            title: { display: true, text: "Lap", color: chartText },
+            ticks: { color: chartText, maxTicksLimit: 16 },
+            grid: { color: chartGrid },
           },
           y: {
             max: scale.max,
-            title: { display: true, text: "Lap time", color: muted },
+            title: { display: true, text: "Lap time", color: chartText },
             ticks: {
-              color: muted, maxTicksLimit: 9, includeBounds: scale.limit == null,
+              color: chartText, maxTicksLimit: 9, includeBounds: scale.limit == null,
               callback: (value) => lapTime(scale.actualTime(value)),
             },
-            grid: { color: "#252a35" },
+            grid: { color: chartGrid },
           },
         },
       },

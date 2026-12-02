@@ -5,14 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=23">
-  <script type="module" src="/static/app.js?v=27"></script>
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem("apex.preferences"))?.theme === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="/static/app.css?v=25">
+  <script type="module" src="/static/app.js?v=29"></script>
 </head>
 <body>
-  <aside>
-    <a class="brand" href="/"><span class="mark">▲</span><span>APEX<small>RACE ANALYTICS</small></span></a>
-    <nav aria-label="Workspace">
-      <small>WORKSPACE</small>
+  <header class="app-header">
+    <div class="topbar">
+      <a class="brand" href="/" aria-label="APEX home"><span class="mark" aria-hidden="true">▲</span>APEX</a>
+      <div class="topbar-actions">
+        <a class="data-source" href="https://openf1.org/docs/">OpenF1 data <span aria-hidden="true">↗</span></a>
+        <button class="secondary theme-toggle" id="theme-toggle" type="button" hidden>Light mode</button>
+        <button class="nav-toggle secondary" id="workspace-menu" type="button" aria-controls="workspace-nav" aria-expanded="false">Overview</button>
+      </div>
+    </div>
+    <nav id="workspace-nav" aria-label="Workspace">
       <button id="overview-view" type="button" aria-controls="session-overview" aria-current="page">Overview</button>
       <button id="telemetry-view" type="button" aria-controls="telemetry-panel" disabled>Telemetry</button>
       <button id="replay-view" type="button" aria-controls="replay-panel" disabled>Race Replay</button>
@@ -22,14 +35,13 @@
       <button id="championship-view" type="button" aria-controls="championship-panel">Championship</button>
       <button id="settings-view" type="button" aria-controls="settings-panel">Settings</button>
     </nav>
-    <div class="version">HISTORICAL DATA · v0.1</div>
-  </aside>
+  </header>
   <main>
-    <header class="topbar"><span id="view-location">Workspace / Overview</span><a href="https://openf1.org/docs/">● OpenF1</a></header>
     <div class="workspace">
-      <div class="kicker" id="view-kicker">SESSION ANALYSIS</div>
-      <h1 id="view-title">Session Overview</h1>
-      <p class="intro" id="view-intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
+      <header class="workspace-heading">
+        <h1 id="view-title">Session Overview</h1>
+        <p class="intro" id="view-intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
+      </header>
       <div id="session-controls">
         <form id="filters" class="card filters">
           <label>SEASON<select id="season"></select></label>
@@ -401,6 +413,11 @@
           <section class="card settings-card" aria-labelledby="settings-display-title">
             <header><h2 id="settings-display-title">Display</h2></header>
             <div class="settings-fields">
+              <label>THEME
+                <select id="settings-theme">
+                  <option value="dark">Dark</option><option value="light">Light</option>
+                </select>
+              </label>
               <label>SPEED UNIT
                 <select id="settings-speed-unit" aria-describedby="settings-speed-unit-note">
                   <option value="km/h">km/h</option><option value="mph">mph</option>
@@ -439,7 +456,7 @@
           </div>
         </section>
         <div class="side">
-          <section class="card">
+          <section class="card circuit-card">
             <header><h2>Circuit</h2><p id="location">—</p></header>
             <div class="map"><canvas id="canvas" width="640" height="340" role="img" aria-label="Circuit trace drawn from OpenF1 location samples" hidden></canvas><p id="map-state" class="empty">Waiting for session data.</p></div>
             <footer id="circuit-caption">OpenF1 location</footer>
@@ -450,7 +467,7 @@
           </section>
         </div>
       </div>
-      <footer class="end"><span>APEX · Independent educational project</span><a href="/docs">API Documentation ↗</a></footer>
+      <footer class="end"><span>APEX · Independent educational project</span><a class="mobile-source" href="https://openf1.org/docs/">OpenF1 data ↗</a><a href="/docs">API Documentation ↗</a></footer>
     </div>
   </main>
 </body>

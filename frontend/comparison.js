@@ -1,9 +1,8 @@
-import { displaySpeed } from "./settings.js?v=1";
+import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
+import { displaySpeed } from "./settings.js?v=2";
 
 const get = (id) => document.getElementById(id);
-const muted = "#b3bfce";
-const grid = "#252a35";
-const colours = ["#ff6868", "#62ccff"];
+const colours = [chartTone("#ff6868", "#b72b39"), chartTone("#62ccff", "#00699d")];
 const distanceFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 const speedDifference = new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero",
@@ -199,7 +198,7 @@ export function renderComparison(traces, laps, speedUnit) {
       if (previewRange) {
         const [left, right] = previewRange.map((distance) => chart.scales.x.getPixelForValue(distance));
         ctx.save();
-        ctx.fillStyle = "#62ccff30";
+        ctx.fillStyle = tone("#62ccff30", "#00699d26");
         ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
         ctx.restore();
         return;
@@ -207,7 +206,7 @@ export function renderComparison(traces, laps, speedUnit) {
       if (cursor == null) return;
       const x = chart.scales.x.getPixelForValue(cursor);
       ctx.save();
-      ctx.strokeStyle = pinned ? "#edf0f6" : "#b3bfce";
+      ctx.strokeStyle = pinned ? tone("#edf0f6", "#1d1d1f") : chartText();
       ctx.setLineDash(pinned ? [] : [4, 4]);
       ctx.beginPath();
       ctx.moveTo(x, chartArea.top);
@@ -230,15 +229,15 @@ export function renderComparison(traces, laps, speedUnit) {
         scales: {
           x: {
             type: "linear", min: 0, max: maxDistance,
-            title: { display: showDistance, text: "Estimated lap distance (m)", color: muted },
-            ticks: { display: showDistance, align: "inner", color: muted },
-            grid: { color: grid },
+            title: { display: showDistance, text: "Estimated lap distance (m)", color: chartText },
+            ticks: { display: showDistance, align: "inner", color: chartText },
+            grid: { color: chartGrid },
           },
           y: {
             afterFit: (scale) => { scale.width = 64; },
-            title: { display: true, text: yTitle, color: muted },
-            ticks: { color: muted },
-            grid: { color: ({ tick }) => showZero && tick?.value === 0 ? "#8996ab" : grid },
+            title: { display: true, text: yTitle, color: chartText },
+            ticks: { color: chartText },
+            grid: { color: ({ tick }) => showZero && tick?.value === 0 ? tone("#8996ab", "#8b8b95") : chartGrid() },
             beginAtZero: showZero,
           },
         },
@@ -256,8 +255,8 @@ export function renderComparison(traces, laps, speedUnit) {
     })), speedTitle(), delta.length < 2));
     if (delta.length >= 2) {
       charts.push(chart("comparison-delta-chart", [{
-        data: delta, borderColor: "#c5a6ff", borderWidth: 2, pointRadius: 0, fill: "origin",
-        backgroundColor: "#c5a6ff20",
+        data: delta, borderColor: chartTone("#c5a6ff", "#714bb2"), borderWidth: 2, pointRadius: 0, fill: "origin",
+        backgroundColor: chartTone("#c5a6ff20", "#714bb220"),
       }], "First − second (s)", true, true));
     }
     for (const plot of charts) {

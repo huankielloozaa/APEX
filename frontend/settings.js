@@ -1,5 +1,5 @@
 const storageKey = "apex.preferences";
-const defaults = { speedUnit: "km/h", replaySpeed: 12, replayView: "map" };
+const defaults = { theme: "dark", speedUnit: "km/h", replaySpeed: 12, replayView: "map" };
 const replaySpeeds = [6, 12, 24];
 
 export function displaySpeed(kmh, unit) {
@@ -8,6 +8,7 @@ export function displaySpeed(kmh, unit) {
 
 function validate(values) {
   return {
+    theme: values?.theme === "light" ? "light" : defaults.theme,
     speedUnit: values?.speedUnit === "mph" ? "mph" : defaults.speedUnit,
     replaySpeed: replaySpeeds.includes(values?.replaySpeed) ? values.replaySpeed : defaults.replaySpeed,
     replayView: values?.replayView === "history" ? "history" : defaults.replayView,
@@ -15,6 +16,8 @@ function validate(values) {
 }
 
 export function createSettings(onChange) {
+  const theme = document.getElementById("settings-theme");
+  const themeToggle = document.getElementById("theme-toggle");
   const unit = document.getElementById("settings-speed-unit");
   const speed = document.getElementById("settings-replay-speed");
   const view = document.getElementById("settings-replay-view");
@@ -27,6 +30,9 @@ export function createSettings(onChange) {
   }
 
   function render() {
+    document.documentElement.dataset.theme = values.theme;
+    theme.value = values.theme;
+    themeToggle.textContent = values.theme === "light" ? "Dark mode" : "Light mode";
     unit.value = values.speedUnit;
     speed.value = String(values.replaySpeed);
     view.value = values.replayView;
@@ -45,6 +51,9 @@ export function createSettings(onChange) {
     onChange(values, previous);
   }
 
+  theme.onchange = () => save({ theme: theme.value });
+  themeToggle.onclick = () => save({ theme: values.theme === "dark" ? "light" : "dark" });
+  themeToggle.hidden = false;
   unit.onchange = () => save({ speedUnit: unit.value });
   speed.onchange = () => save({ replaySpeed: Number(speed.value) });
   view.onchange = () => save({ replayView: view.value });

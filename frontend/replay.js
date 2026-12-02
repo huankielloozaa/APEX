@@ -1,9 +1,13 @@
-import { createReplayMap } from "./replay-map.js?v=2";
+import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
+import { createReplayMap } from "./replay-map.js?v=3";
 
 const get = (id) => document.getElementById(id);
 const clock = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "UTC" });
 const stepDelay = 850;
-const traceColours = ["#ff777c", "#ffd18b", "#72d3ba", "#a6cdff"];
+const traceColours = [
+  chartTone("#ff777c", "#b72b39"), chartTone("#ffd18b", "#805100"),
+  chartTone("#72d3ba", "#22734b"), chartTone("#a6cdff", "#00699d"),
+];
 
 export function createRaceReplay({ request, options, driverCode, settings }) {
   const slider = get("replay-slider");
@@ -168,7 +172,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       const colour = traceColours[index];
       const dashed = index % 2 === 1;
       const item = document.createElement("li");
-      item.style.setProperty("--replay-series", colour);
+      item.dataset.series = String(index);
       if (dashed) item.dataset.dashed = "";
       item.append(document.createElement("i"), document.createTextNode(label));
       legend.append(item);
@@ -188,7 +192,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
         const lap = frames[frameIndex].lap_number;
         const x = scales.x.getPixelForValue(lap);
         ctx.save();
-        ctx.strokeStyle = "#edf0f6";
+        ctx.strokeStyle = tone("#edf0f6", "#51515a");
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -199,7 +203,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
         for (const dataset of datasets) {
           const position = dataset.data[lap - 1]?.y;
           if (position == null) continue;
-          ctx.fillStyle = dataset.borderColor;
+          ctx.fillStyle = dataset.borderColor();
           ctx.beginPath();
           ctx.arc(x, scales.y.getPixelForValue(position), 4, 0, Math.PI * 2);
           ctx.fill();
@@ -227,14 +231,14 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
           scales: {
             x: {
               type: "linear", min: 1, max: Math.max(2, maximumLap),
-              title: { display: true, text: "Lap", color: "#b3bfce" },
-              ticks: { color: "#b3bfce", precision: 0, maxTicksLimit: 10, align: "inner" },
-              grid: { color: "#303848" },
+              title: { display: true, text: "Lap", color: chartText },
+              ticks: { color: chartText, precision: 0, maxTicksLimit: 10, align: "inner" },
+              grid: { color: chartGrid },
             },
             y: {
               type: "linear", min: 1, suggestedMax: 3, reverse: true,
-              ticks: { color: "#b3bfce", precision: 0, maxTicksLimit: 11, callback: (value) => "P" + value },
-              grid: { color: "#303848" },
+              ticks: { color: chartText, precision: 0, maxTicksLimit: 11, callback: (value) => "P" + value },
+              grid: { color: chartGrid },
             },
           },
         },
@@ -400,6 +404,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       speed.value = String(settings.values.replaySpeed);
       if (playing && mode === "history") startHistoryTimer();
     },
+    redrawMap: replayMap.draw,
     open,
     pause,
   };

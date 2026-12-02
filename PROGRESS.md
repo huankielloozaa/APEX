@@ -50,7 +50,7 @@ Wykres porównuje sumę punktów lub stratę do lidera dla maksymalnie trzech ki
 
 ## Ustawienia
 
-Settings zapisuje w przeglądarce jednostkę prędkości dla Telemetry i Driver Comparison oraz prędkość i domyślny widok Race Replay. Reset to defaults przywraca km/h, 12× i mapę toru.
+Settings zapisuje w przeglądarce motyw, jednostkę prędkości dla Telemetry i Driver Comparison oraz prędkość i domyślny widok Race Replay. Motyw można zmienić również w górnym pasku. Reset to defaults przywraca ciemny motyw, km/h, 12× i mapę toru.
 
 ## Co dalej
 

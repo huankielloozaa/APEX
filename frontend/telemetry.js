@@ -1,4 +1,5 @@
-import { displaySpeed } from "./settings.js?v=1";
+import { chartGrid, chartText, chartTone } from "./theme.js?v=1";
+import { displaySpeed } from "./settings.js?v=2";
 
 const plots = document.getElementById("telemetry-charts");
 const retry = document.getElementById("telemetry-retry");
@@ -6,6 +7,10 @@ const status = document.getElementById("telemetry-status");
 const modeNote = document.getElementById("telemetry-mode-note");
 const charts = [];
 const drsLabels = ["Off", "Eligible", "On"];
+const speedInk = {
+  "#ff5555": "#b72b39", "#55d9a1": "#22734b", "#ffbb55": "#895200",
+  "#9caaff": "#4c56a4", "#d77dff": "#8541a6", "#62ccff": "#00699d",
+};
 const channels = [
   ["speed-chart", "speed_kmh", "Speed", "#ff5555"],
   ["throttle-chart", "throttle_pct", "Throttle (%)", "#55d9a1"],
@@ -54,7 +59,7 @@ function createTrace(canvasId, points, field, label, colour, options = {}) {
   const stateAxis = stateLabels && {
     min: 0,
     max: stateLabels.length - 1,
-    ticks: { stepSize: 1, autoSkip: false, callback: (value) => stateLabels[value] },
+    ticks: { stepSize: 1, autoSkip: false, color: chartText, callback: (value) => stateLabels[value] },
   };
   return new window.Chart(document.getElementById(canvasId), {
     type: "line",
@@ -62,7 +67,7 @@ function createTrace(canvasId, points, field, label, colour, options = {}) {
       datasets: [{
         label,
         data: traceData(points, field),
-        borderColor: colour,
+        borderColor: chartTone(colour, speedInk[colour]),
         borderWidth: 2,
         pointRadius: stateLabels ? 1.5 : 0,
         pointHoverRadius: 5,
@@ -72,7 +77,7 @@ function createTrace(canvasId, points, field, label, colour, options = {}) {
     options: {
       animation: false,
       maintainAspectRatio: false,
-      color: "#b3bfce",
+      color: chartText,
       plugins: {
         legend: { display: false },
         tooltip: isSpeed || stateLabels ? {
@@ -86,13 +91,13 @@ function createTrace(canvasId, points, field, label, colour, options = {}) {
       scales: {
         x: {
           type: "linear",
-          title: { display: true, text: "Elapsed time (s)" },
-          grid: { color: "#252a35" },
+          title: { display: true, text: "Elapsed time (s)", color: chartText },
+          grid: { color: chartGrid },
         },
         y: {
-          title: { display: isSpeed, text: isSpeed ? "Speed (" + speedUnit + ")" : "" },
-          grid: { color: "#252a35" },
-          ticks: integerTicks ? { precision: 0, stepSize: 1 } : {},
+          title: { display: isSpeed, text: isSpeed ? "Speed (" + speedUnit + ")" : "", color: chartText },
+          grid: { color: chartGrid },
+          ticks: { color: chartText, ...(integerTicks ? { precision: 0, stepSize: 1 } : {}) },
           ...stateAxis,
         },
       },
