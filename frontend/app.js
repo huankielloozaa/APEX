@@ -1,5 +1,6 @@
 import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=3";
 import { renderComparison, speedByDistance } from "./comparison.js?v=3";
+import { createLapAnalysis } from "./lap-analysis.js?v=4";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -8,6 +9,7 @@ const button = get("load");
 const overviewView = get("overview-view");
 const telemetryView = get("telemetry-view");
 const comparisonView = get("comparison-view");
+const analysisView = get("analysis-view");
 const dash = "—";
 let events = [];
 let pending;
@@ -21,10 +23,12 @@ const views = [
     "Hover over a chart to highlight the same sample across all channels."],
   [comparisonView, "comparison-panel", "Driver Comparison", "Driver Comparison",
     "Choose a timed lap for each driver. Distance is estimated from speed samples."],
+  [analysisView, "analysis-panel", "Lap Analysis", "Lap Analysis",
+    "Follow a driver’s pace through the session and inspect individual laps."],
 ];
 
 function showView(selected = overviewView) {
-  get("metrics").hidden = selected === comparisonView;
+  get("metrics").hidden = selected === comparisonView || selected === analysisView;
   for (const [control, panel, name, title, intro] of views) {
     const active = control === selected;
     get(panel).hidden = !active;
@@ -38,6 +42,7 @@ function showView(selected = overviewView) {
     }
   }
   if (selected === telemetryView) loadTelemetry();
+  if (selected === analysisView) lapAnalysis.open();
 }
 
 function write(id, value) {
@@ -109,6 +114,9 @@ const comparisonLoad = get("comparison-load");
 let comparisonLaps = new Map();
 let comparisonRequest;
 let destroyComparison;
+const lapAnalysis = createLapAnalysis({
+  request, options, lapTime, driverCode, canCompare: canCompareLap, compare: compareAnalyzedLap,
+});
 
 function comparisonStatus(message = "") {
   write("comparison-status", message);
@@ -171,6 +179,28 @@ function updateLapOptions(selectors) {
     formatLapChoice(lap, driver.lap_number),
   ]));
   if (driver) selectors.lap.value = String(driver.lap_number);
+}
+
+function canCompareLap(driverNumber, lapNumber) {
+  return comparisonLaps.size >= 2 &&
+    driverLaps(comparisonLaps.get(driverNumber)).some((lap) => lap.lap_number === lapNumber);
+}
+
+function compareAnalyzedLap(driverNumber, lapNumber) {
+  if (!canCompareLap(driverNumber, lapNumber)) return;
+  const [first, second] = comparisonSelectors;
+  first.driver.value = driverNumber;
+  updateLapOptions(first);
+  first.lap.value = String(lapNumber);
+  if (second.driver.value === driverNumber) {
+    second.driver.value = [...comparisonLaps.keys()].find((number) => number !== driverNumber);
+    updateLapOptions(second);
+  }
+  get("comparison-mode-separate").checked = true;
+  comparisonSharedMode.checked = false;
+  comparisonModeChanged();
+  showView(comparisonView);
+  comparisonLoad.focus();
 }
 
 function updateSharedLaps() {
@@ -318,6 +348,8 @@ function reset(message) {
   resetTelemetry();
   loadTelemetry = undefined;
   prepareComparison(null, []);
+  lapAnalysis.prepare(null, []);
+  analysisView.disabled = true;
   showView();
   telemetryView.disabled = true;
   metrics();
@@ -393,6 +425,9 @@ async function loadSession() {
     loadTelemetry = prepareTelemetry(data.session.session_key, data.fastest_lap);
     telemetryView.disabled = !loadTelemetry;
     prepareComparison(data.session.session_key, data.comparison_laps ?? []);
+    const analysisDrivers = data.lap_analysis_drivers ?? [];
+    lapAnalysis.prepare(data.session.session_key, analysisDrivers, data.fastest_lap?.driver_number);
+    analysisView.disabled = !analysisDrivers.length;
     const messages = [...data.warnings];
     if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
     status(messages.join(" "), messages.length ? loadSession : null);
@@ -451,6 +486,7 @@ get("filters").onsubmit = (event) => { event.preventDefault(); loadSession(); };
 overviewView.onclick = () => showView();
 telemetryView.onclick = () => showView(telemetryView);
 comparisonView.onclick = () => showView(comparisonView);
+analysisView.onclick = () => showView(analysisView);
 for (const selectors of comparisonSelectors) {
   selectors.driver.onchange = () => {
     updateLapOptions(selectors);

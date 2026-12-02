@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=8">
-  <script type="module" src="/static/app.js?v=10"></script>
+  <link rel="stylesheet" href="/static/app.css?v=12">
+  <script type="module" src="/static/app.js?v=14"></script>
 </head>
 <body>
   <aside>
@@ -17,7 +17,7 @@
       <button id="telemetry-view" type="button" aria-controls="telemetry-panel" disabled>Telemetry</button>
       <button disabled>Race Replay</button>
       <button id="comparison-view" type="button" aria-controls="comparison-panel" disabled>Driver Comparison</button>
-      <button disabled>Lap Analysis</button>
+      <button id="analysis-view" type="button" aria-controls="analysis-panel" disabled>Lap Analysis</button>
       <button disabled>Tyre Strategy</button><button disabled>Championship</button>
       <button disabled>Settings</button><small>More modules in development</small>
     </nav>
@@ -129,6 +129,45 @@
             </figure>
           </section>
         </div>
+      </section>
+      <section id="analysis-panel" aria-label="Lap analysis" hidden>
+        <div class="card analysis-controls">
+          <label>DRIVER<select id="analysis-driver"></select></label>
+        </div>
+        <div class="analysis-status">
+          <p id="analysis-status" role="status" hidden></p>
+          <button id="analysis-retry" class="secondary" type="button" hidden>Retry</button>
+        </div>
+        <figure id="analysis-plot" class="card trace" hidden>
+          <figcaption class="analysis-chart-header">
+            Lap times
+            <span class="analysis-legend"><i></i> Fastest lap</span>
+            <span id="analysis-scale-note" hidden></span>
+            <span class="comparison-mode" role="group" aria-label="Lap chart scale">
+              <label><input id="analysis-mode-pace" type="radio" name="analysis-mode" checked><span>Pace</span></label>
+              <label><input id="analysis-mode-all" type="radio" name="analysis-mode"><span>All laps</span></label>
+            </span>
+          </figcaption>
+          <div class="plot analysis-plot"><canvas id="analysis-chart" role="img" aria-label="Recorded lap time by lap number. Use the lap selector to inspect details with a keyboard."></canvas></div>
+        </figure>
+        <section id="analysis-detail" class="card analysis-detail" aria-labelledby="analysis-lap-title" hidden>
+          <div class="analysis-detail-header">
+            <h2 id="analysis-lap-title"></h2>
+            <label>INSPECT LAP<select id="analysis-lap"></select></label>
+          </div>
+          <dl class="analysis-sectors">
+            <div><dt>LAP TIME</dt><dd id="analysis-lap-time"></dd></div>
+            <div><dt>TO DRIVER’S BEST</dt><dd id="analysis-lap-gap"></dd></div>
+            <div><dt>SECTOR 1</dt><dd id="analysis-sector-1"></dd><dd id="analysis-sector-delta-1" class="analysis-sector-delta"></dd></div>
+            <div><dt>SECTOR 2</dt><dd id="analysis-sector-2"></dd><dd id="analysis-sector-delta-2" class="analysis-sector-delta"></dd></div>
+            <div><dt>SECTOR 3</dt><dd id="analysis-sector-3"></dd><dd id="analysis-sector-delta-3" class="analysis-sector-delta"></dd></div>
+          </dl>
+          <div class="analysis-detail-actions">
+            <button id="analysis-compare" class="secondary" type="button">Compare This Lap</button>
+            <span id="analysis-compare-note" hidden>Comparison requires a lap with a recorded start and another eligible driver.</span>
+            <span id="analysis-sector-reference" class="analysis-sector-reference" hidden></span>
+          </div>
+        </section>
       </section>
       <div id="session-overview" class="details">
         <section class="card">

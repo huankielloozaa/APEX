@@ -8,6 +8,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
 - Open **Driver Comparison** to overlay the speed of two drivers on timed laps with a recorded start. Pick laps separately or select a lap number available for both drivers. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
+- Open **Lap Analysis** to see a driver's recorded lap times. **Pace** compresses the upper end of the time scale when unusually slow laps would obscure typical pace. **All laps** uses a linear scale. Select a lap to see sector durations and differences relative to that driver's best recorded lap, or open it in Driver Comparison when eligible.
 - Open **Telemetry** in the sidebar to view speed, throttle, brake, engine RPM, gear, and DRS for the fastest recorded lap. Hover over one chart to highlight the same sample on the others. Switch back to **Overview** for the session results.
 
 ![APEX Session Overview for the 2023 Singapore Grand Prix](docs/overview.png)
@@ -49,6 +50,7 @@ Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http:/
 | GET | `/api/v1/seasons/{year}` | Events and completed sessions |
 | GET | `/api/v1/sessions/{key}/overview` | Classification, lap statistics, comparison lap choices, and weather |
 | GET | `/api/v1/sessions/{key}/circuit` | Ordered XY samples for the circuit trace |
+| GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps` | Recorded lap and sector durations, including missing timing values |
 | GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed` | Elapsed time, speed, throttle, raw brake values, RPM, gear, and DRS state for one lap |
 
 The telemetry endpoint keeps its original `/speed` path. Each point uses seconds from the start of the lap.
@@ -72,7 +74,7 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 
 ## Roadmap
 
-1. Add lap analysis, tyre strategy, and race replay.
+1. Add tyre strategy and race replay.
 
 ## Data and licence
 

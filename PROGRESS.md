@@ -20,6 +20,12 @@ Nad wykresami są zapisane czasy okrążeń i ich różnica. Pod prędkością w
 
 Przeciągnięcie po jednym z wykresów przybliża ten sam odcinek na obu. Przycisk Reset zoom przywraca pełny dystans.
 
+## Analiza okrążeń
+
+Lap Analysis pokazuje czasy okrążeń wybranego kierowcy w kolejności przejazdu, wyróżnia jego najlepszy czas i zostawia przerwy tam, gdzie brakuje pomiarów. Po wybraniu okrążenia widać czasy sektorów i różnicę do najlepszego okrążenia kierowcy. Okrążenie z dostępnym czasem startu można przekazać do Driver Comparison.
+
+Tryb Pace zachowuje jedną linię i w razie potrzeby ściska skalę dla najwolniejszych czasów. All laps przywraca skalę liniową. Różnice sektorowe odnoszą się do odpowiednich sektorów w najlepszym okrążeniu kierowcy.
+
 ## Co dalej
 
-W planach są analiza okrążeń, strategia opon i powtórki wyścigów.
+W planach są strategia opon i powtórki wyścigów.

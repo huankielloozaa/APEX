@@ -1,9 +1,9 @@
 from datetime import UTC, datetime
 from typing import Annotated
-from backend.services.telemetry import get_lap_speed
 from fastapi import APIRouter, HTTPException, Path, Request
 
-from backend.services.overview import catalogue, completed, get_circuit, get_overview
+from backend.services.overview import catalogue, completed, get_circuit, get_driver_laps, get_overview
+from backend.services.telemetry import get_lap_speed
 
 router = APIRouter(prefix="/api/v1")
 Key = Annotated[int, Path(gt=0)]
@@ -39,6 +39,15 @@ async def circuit(key: Key, request: Request):
     source = request.app.state.source
     _, stale = await require_session(source, key)
     return await get_circuit(source, key, stale)
+
+
+@router.get("/sessions/{key}/drivers/{driver_number}/laps")
+async def driver_laps(key: Key, driver_number: Key, request: Request):
+    """Return one driver's recorded lap and sector durations."""
+    source = request.app.state.source
+    _, stale = await require_session(source, key)
+    return await get_driver_laps(source, key, driver_number, stale)
+
 
 @router.get("/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed")
 async def lap_speed(key: Key, driver_number: Key, lap_number: Key, request: Request):

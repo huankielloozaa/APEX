@@ -100,6 +100,29 @@ select { display: block; width: 100%; margin-top: 6px; height: 39px; padding: 0 
 .trace-wide .plot { height: 218px; }
 .plot.comparison-plot { height: 300px; }
 .plot.comparison-delta-plot { height: 185px; }
+#analysis-panel { display: grid; gap: 12px; margin-top: 16px; }
+.analysis-controls, .analysis-detail { padding: 12px 14px; }
+.analysis-controls label { display: block; max-width: 360px; }
+.analysis-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
+.analysis-status:not(:has(:not([hidden]))) { display: none; }
+.analysis-status p { margin: 0; }
+.plot.analysis-plot { height: 280px; }
+.analysis-plot canvas { cursor: pointer; }
+.analysis-chart-header { flex-wrap: wrap; }
+.analysis-chart-header .comparison-mode { margin-left: auto; }
+.analysis-chart-header .comparison-mode input:checked + span { color: #edf0f6; }
+.analysis-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ffcc66; }
+.analysis-detail-header, .analysis-detail-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+.analysis-detail-header { justify-content: space-between; align-items: center; }
+.analysis-detail-actions { align-items: center; color: var(--muted); font-size: 12px; }
+.analysis-detail-actions button:disabled { opacity: .5; cursor: default; }
+.analysis-sectors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.analysis-sectors div { padding: 9px; border: 1px solid var(--border); border-radius: 5px; background: #10131b; }
+.analysis-sectors dd { overflow-wrap: anywhere; }
+.analysis-sectors .analysis-sector-delta { color: var(--muted); font: 12px var(--mono); }
+.analysis-sector-delta[data-direction="faster"] { color: #83dfbb; }
+.analysis-sector-delta[data-direction="slower"] { color: #ff9999; }
+.analysis-sector-reference { margin-left: auto; }
 .card header { padding: 14px 15px; }
 h2 { margin: 0; font-size: 16px; }
 header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
@@ -131,6 +154,7 @@ dd { margin: 4px 0 0; font: 700 16px var(--mono); }
   .filters, .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .comparison-filters, .comparison-pair { grid-template-columns: minmax(0, 1fr); }
   .comparison-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-sectors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .side { grid-template-columns: minmax(0, 1fr); }
   .telemetry-grid { grid-template-columns: minmax(0, 1fr); }
   .trace-wide .plot { height: 180px; }

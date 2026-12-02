@@ -30,19 +30,20 @@ async def catalogue(source, year):
     return dict(events=events, stale=meeting_stale or session_stale)
 
 
-def timed(row):
-    value = row.get("lap_duration")
-    return isinstance(value, (int, float)) and isfinite(value) and value > 0
+def positive_duration(value):
+    return value if isinstance(value, (int, float)) and isfinite(value) and value > 0 else None
 
 
 def fastest(laps):
-    return min(filter(timed, laps), key=lambda row: row["lap_duration"], default=None)
+    timed = (row for row in laps if positive_duration(row.get("lap_duration")) is not None)
+    return min(timed, key=lambda row: row["lap_duration"], default=None)
 
 
 def comparison_choices(laps, by_number):
     laps_by_driver = {}
     for lap in laps:
-        if not (timed(lap) and lap.get("date_start") and lap.get("lap_number") and lap.get("driver_number")):
+        if not (positive_duration(lap.get("lap_duration")) and lap.get("date_start")
+                and lap.get("lap_number") and lap.get("driver_number")):
             continue
         number = lap["driver_number"]
         lap_number = lap["lap_number"]
@@ -85,15 +86,32 @@ async def get_overview(source, session, stale):
         for row in sorted(results, key=lambda row: (row.get("position") is None, row.get("position") or 0))
     ]
     best = fastest(laps)
+    analysis_numbers = sorted({row["driver_number"] for row in laps if row.get("driver_number") and row.get("lap_number")})
     start = timestamp(session["date_start"])
     return dict(
         session=session, meeting=next(iter(meetings), None), classification=classification,
         fastest_lap=dict(best, driver=by_number.get(best["driver_number"])) if best else None,
         comparison_laps=comparison_choices(laps, by_number),
+        lap_analysis_drivers=[dict(driver_number=number, driver=by_number.get(number)) for number in analysis_numbers],
         weather=min(weather, key=lambda row: abs(timestamp(row["date"]) - start), default=None),
         driver_count=len(by_number.keys() | {row["driver_number"] for row in results}) or None,
         recorded_laps=len(laps) or None, warnings=sorted(warnings), stale=stale,
     )
+
+
+async def get_driver_laps(source, key, driver_number, stale):
+    laps, laps_stale = await source.get("laps", session_key=key)
+    by_lap = {}
+    for row in laps:
+        number = row.get("lap_number")
+        if row.get("driver_number") != driver_number or not isinstance(number, int) or number < 1:
+            continue
+        by_lap.setdefault(number, dict(
+            lap_number=number,
+            lap_duration=positive_duration(row.get("lap_duration")),
+            sectors=[positive_duration(row.get(f"duration_sector_{sector}")) for sector in (1, 2, 3)],
+        ))
+    return dict(laps=[by_lap[number] for number in sorted(by_lap)], stale=stale or laps_stale)
 
 
 async def get_circuit(source, key, stale):

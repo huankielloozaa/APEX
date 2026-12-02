@@ -15,7 +15,8 @@ DATA = {
     "session_result": [{"driver_number": 44, "position": 1}],
     "laps": [
         {"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "date_start": SESSION["date_start"]},
-        {"driver_number": 16, "lap_number": 1, "lap_duration": 83.0, "date_start": None},
+        {"driver_number": 16, "lap_number": 1, "lap_duration": 83.0, "date_start": None,
+         "duration_sector_1": 25.123, "duration_sector_2": 0, "duration_sector_3": 29.456},
         {"driver_number": 16, "lap_number": 3, "lap_duration": 84.0, "date_start": SESSION["date_start"]},
         {"driver_number": 16, "lap_number": 2, "lap_duration": 85.0, "date_start": "2024-06-02T13:02:00Z"},
         {"driver_number": 16, "lap_number": 4, "lap_duration": None, "date_start": SESSION["date_start"]},
@@ -62,8 +63,8 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=8", "/static/app.js?v=10", "/static/telemetry.js?v=3",
-                 "/static/comparison.js?v=3"):
+    for path in ("/", "/static/app.css?v=12", "/static/app.js?v=14", "/static/telemetry.js?v=3",
+                 "/static/comparison.js?v=3", "/static/lap-analysis.js?v=4"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -110,6 +111,25 @@ def test_circuit_order(client):
     assert data["points"][:2] == [[0, 0], [1, 1]]
     assert calls[-1].url.params["driver_number"] == "44"
     assert "date>" in calls[-1].url.params
+
+
+def test_driver_lap_analysis_reuses_session_laps_and_preserves_missing_times(client):
+    api, _, calls = client
+    overview = api.get("/api/v1/sessions/42/overview").json()
+    assert overview["lap_analysis_drivers"] == [
+        {"driver_number": 16, "driver": None},
+        {"driver_number": 44, "driver": DATA["drivers"][0]},
+    ]
+    count = len(calls)
+    response = api.get("/api/v1/sessions/42/drivers/16/laps")
+    assert response.status_code == 200
+    assert response.json() == {"stale": False, "laps": [
+        {"lap_number": 1, "lap_duration": 83.0, "sectors": [25.123, None, 29.456]},
+        {"lap_number": 2, "lap_duration": 85.0, "sectors": [None, None, None]},
+        {"lap_number": 3, "lap_duration": 84.0, "sectors": [None, None, None]},
+        {"lap_number": 4, "lap_duration": None, "sectors": [None, None, None]},
+    ]}
+    assert len(calls) == count
 
 
 def test_partial_results(client):
