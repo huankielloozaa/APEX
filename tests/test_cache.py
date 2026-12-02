@@ -165,8 +165,11 @@ def test_memory_cache_skips_sqlite_until_eviction_and_refreshes_expired_data(tmp
     asyncio.run(exercise())
 
 
-@pytest.mark.parametrize(("oldest", "wait", "retry"), [(45, 5, None), (50, 8, 2)])
-def test_rate_limit_waits_within_budget(tmp_path, monkeypatch, oldest, wait, retry):
+@pytest.mark.parametrize(
+    ("oldest", "retry_at", "slept_for", "retry_after"),
+    [(45, 0, [5], None), (50, 0, [], 10), (None, 104, [4], None), (None, 130, [], 30)],
+)
+def test_rate_limit_only_waits_if_slot_is_within_budget(tmp_path, monkeypatch, oldest, retry_at, slept_for, retry_after):
     now = 100.0
     slept = []
 
@@ -180,14 +183,16 @@ def test_rate_limit_waits_within_budget(tmp_path, monkeypatch, oldest, wait, ret
 
     async def exercise():
         source = openf1.OpenF1(None, cache_module.Cache(tmp_path / "cache.sqlite3"))
-        source.starts.extend(range(oldest, oldest + 30))
-        if retry is None:
+        if oldest is not None:
+            source.starts.extend(range(oldest, oldest + 30))
+        source.retry_at = retry_at
+        if retry_after is None:
             await source.reserve()
-            assert source.starts[-1] == 105
+            assert source.starts[-1] == 100 + sum(slept_for)
         else:
             with pytest.raises(openf1.SourceError) as error:
                 await source.reserve()
-            assert error.value.retry_after == retry
-        assert slept == [wait]
+            assert error.value.retry_after == retry_after
+        assert slept == slept_for
 
     asyncio.run(exercise())

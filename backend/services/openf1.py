@@ -53,10 +53,9 @@ class OpenF1:
                 if delay <= 0:
                     self.starts.append(now)
                     return
-                remaining = deadline - now
-                if remaining <= 0:
+                if delay > deadline - now:
                     raise SourceError("OpenF1 rate limit reached.", ceil(delay))
-            await asyncio.sleep(min(delay, remaining))
+            await asyncio.sleep(delay)
 
     def remember_session(self, key, date_end):
         self.session_ends[key] = date_end.timestamp()
