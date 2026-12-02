@@ -65,10 +65,24 @@ async def get_overview(source, session, stale):
         for row in sorted(results, key=lambda row: (row.get("position") is None, row.get("position") or 0))
     ]
     best = fastest(laps)
+    laps_by_driver = {}
+    for lap in laps:
+        if lap.get("date_start") and lap.get("lap_number") and lap.get("driver_number"):
+            laps_by_driver.setdefault(lap["driver_number"], []).append(lap)
+    comparison_laps = []
+    for number, driver_laps in laps_by_driver.items():
+        lap = fastest(driver_laps)
+        if lap:
+            comparison_laps.append(dict(
+                driver_number=number, lap_number=lap["lap_number"], lap_duration=lap["lap_duration"],
+                driver=by_number.get(number),
+            ))
+    comparison_laps.sort(key=lambda lap: (lap["lap_duration"], lap["driver_number"]))
     start = timestamp(session["date_start"])
     return dict(
         session=session, meeting=next(iter(meetings), None), classification=classification,
         fastest_lap=dict(best, driver=by_number.get(best["driver_number"])) if best else None,
+        comparison_laps=comparison_laps,
         weather=min(weather, key=lambda row: abs(timestamp(row["date"]) - start), default=None),
         driver_count=len(by_number.keys() | {row["driver_number"] for row in results}) or None,
         recorded_laps=len(laps) or None, warnings=sorted(warnings), stale=stale,

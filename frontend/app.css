@@ -37,6 +37,27 @@ h1 { margin: 4px 0 0; font-size: clamp(26px, 2.5vw, 38px); letter-spacing: -.035
 .intro { margin: 3px 0 23px; color: var(--muted); }
 .card { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); min-width: 0; }
 .filters { padding: 14px; display: grid; grid-template-columns: .75fr 1.6fr 1.1fr auto; gap: 12px; align-items: end; }
+.comparison-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+#comparison-panel { margin-top: 16px; }
+#comparison-result { margin-top: 12px; }
+#comparison-status { color: var(--muted); }
+.comparison-summary { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; padding: 14px; margin-bottom: 12px; }
+.comparison-summary strong { display: block; font: 700 clamp(13px, 1.5vw, 21px) var(--mono); overflow-wrap: anywhere; }
+.comparison-driver small { margin-top: 4px; }
+.comparison-gap { text-align: center; }
+.comparison-gap small { margin-bottom: 4px; }
+.comparison-summary .driver-second { text-align: right; }
+.driver-first { color: #ff6868; }
+.driver-second { color: #62ccff; }
+.comparison-cursor { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 14px; color: var(--muted); }
+.comparison-cursor p { margin: 0; font-size: 12px; }
+.comparison-cursor button { white-space: nowrap; }
+.comparison-cursor button:disabled { opacity: .5; cursor: default; }
+.comparison-readout { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 14px; margin: 0; padding: 10px 14px; background: #10131b; border-block: 1px solid var(--border); }
+.comparison-readout dt { text-transform: uppercase; }
+.comparison-readout dd { overflow-wrap: anywhere; }
+.comparison-delta { border-top: 1px solid var(--border); }
+.comparison-delta figcaption { flex-wrap: wrap; }
 label, dt { min-width: 0; color: var(--muted); font: 11px var(--mono); }
 select { display: block; width: 100%; margin-top: 6px; height: 39px; padding: 0 9px; border-radius: 5px; border: 1px solid #363c49; background: #0d1017; }
 .primary { cursor: pointer; font-weight: 750; color: #100809; background: var(--accent); border: 0; border-radius: 5px; height: 39px; padding: 0 15px; }
@@ -63,6 +84,8 @@ select { display: block; width: 100%; margin-top: 6px; height: 39px; padding: 0 
 .trace figcaption span { color: var(--muted); font: 11px var(--mono); }
 .plot { position: relative; height: 156px; }
 .trace-wide .plot { height: 218px; }
+.plot.comparison-plot { height: 300px; }
+.plot.comparison-delta-plot { height: 185px; }
 .card header { padding: 14px 15px; }
 h2 { margin: 0; font-size: 16px; }
 header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
@@ -92,6 +115,10 @@ dd { margin: 4px 0 0; font: 700 16px var(--mono); }
   nav small, .version { display: none; }
   nav button:disabled::after { content: " · Soon"; }
   .filters, .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #comparison-load { grid-column: 1 / -1; }
+  .comparison-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .comparison-gap { grid-column: 1 / -1; grid-row: 2; }
+  .comparison-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .side { grid-template-columns: minmax(0, 1fr); }
   .telemetry-grid { grid-template-columns: minmax(0, 1fr); }
   .trace-wide .plot { height: 180px; }

@@ -10,6 +10,12 @@ Overview pokazuje klasyfikację, mapę toru i pogodę. Widok Telemetry zawiera s
 
 Sprawdziłem to na 47. okrążeniu Hamiltona w Singapurze w 2023 roku. OpenF1 zwrócił 353 próbki. Pierwsza pokazała 257 km/h i 10 726 obr./min po 0,039 s od początku okrążenia.
 
+## Porównanie kierowców
+
+Driver Comparison pozwala wybrać dwóch kierowców z tej samej sesji i nałożyć przebiegi prędkości z ich najszybszych okrążeń ze znanym czasem startu. Dystans od startu jest szacowany na podstawie próbek prędkości.
+
+Nad wykresami są zapisane czasy okrążeń i ich różnica. Pod prędkością widać szacowaną różnicę czasu na wspólnym dystansie. Kursor działa na obu wykresach i można go przypiąć kliknięciem.
+
 ## Co dalej
 
-Następne będzie porównanie okrążeń dwóch kierowców według dystansu.
+Następne będzie przybliżanie fragmentów okrążenia w porównaniu kierowców.

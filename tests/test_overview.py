@@ -13,7 +13,12 @@ DATA = {
     "meetings": [{"meeting_key": 7, "meeting_name": "Test GP", "date_start": SESSION["date_start"]}],
     "drivers": [{"driver_number": 44, "name_acronym": "TST"}],
     "session_result": [{"driver_number": 44, "position": 1}],
-    "laps": [{"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "date_start": SESSION["date_start"]}],
+    "laps": [
+        {"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "date_start": SESSION["date_start"]},
+        {"driver_number": 16, "lap_number": 1, "lap_duration": 83.0, "date_start": None},
+        {"driver_number": 16, "lap_number": 2, "lap_duration": 85.0, "date_start": SESSION["date_start"]},
+        {"driver_number": 16, "lap_number": 3, "lap_duration": 84.0, "date_start": SESSION["date_start"]},
+    ],
     "weather": [{"date": SESSION["date_start"], "air_temperature": 22.1}],
     "location": [{"date": f"2024-06-02T13:00:{i:02}Z", "x": i, "y": i} for i in reversed(range(20))],
     "car_data": [
@@ -47,7 +52,8 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=2", "/static/app.js?v=3", "/static/telemetry.js?v=3"):
+    for path in ("/", "/static/app.css?v=5", "/static/app.js?v=6", "/static/telemetry.js?v=3",
+                 "/static/comparison.js?v=1"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -68,6 +74,10 @@ def test_overview_with_cache(client):
     data = api.get(url).json()
     assert data["classification"][0]["driver"]["name_acronym"] == "TST"
     assert data["fastest_lap"]["lap_duration"] == 82.4
+    assert data["comparison_laps"] == [
+        {"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "driver": DATA["drivers"][0]},
+        {"driver_number": 16, "lap_number": 3, "lap_duration": 84.0, "driver": None},
+    ]
     count = len(calls)
     assert api.get(url).json() == data
     assert len(calls) == count

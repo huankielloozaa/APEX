@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=2">
-  <script type="module" src="/static/app.js?v=3"></script>
+  <link rel="stylesheet" href="/static/app.css?v=5">
+  <script type="module" src="/static/app.js?v=6"></script>
 </head>
 <body>
   <aside>
@@ -16,7 +16,8 @@
       <button id="overview-view" type="button" aria-controls="session-overview" aria-current="page">Overview</button>
       <button id="telemetry-view" type="button" aria-controls="telemetry-panel" disabled>Telemetry</button>
       <button disabled>Race Replay</button>
-      <button disabled>Driver Comparison</button><button disabled>Lap Analysis</button>
+      <button id="comparison-view" type="button" aria-controls="comparison-panel" disabled>Driver Comparison</button>
+      <button disabled>Lap Analysis</button>
       <button disabled>Tyre Strategy</button><button disabled>Championship</button>
       <button disabled>Settings</button><small>More modules in development</small>
     </nav>
@@ -68,6 +69,43 @@
             <div class="plot" id="drs-plot"><canvas id="drs-chart" role="img" aria-label="DRS state by elapsed lap time"></canvas></div>
             <p class="empty" id="drs-empty" hidden>No known DRS states for this lap.</p>
           </figure>
+        </div>
+      </section>
+      <section id="comparison-panel" aria-label="Driver comparison" hidden>
+        <form id="comparison-form" class="card filters comparison-filters">
+          <label>FIRST DRIVER<select id="comparison-first"></select></label>
+          <label>SECOND DRIVER<select id="comparison-second"></select></label>
+          <button id="comparison-load" class="primary" type="submit">Compare Laps</button>
+        </form>
+        <p id="comparison-status" role="status" hidden></p>
+        <div id="comparison-result" hidden>
+          <div class="card comparison-summary" aria-label="Recorded lap times">
+            <div class="comparison-driver driver-first"><strong id="comparison-first-time"></strong><small id="comparison-first-lap"></small></div>
+            <div class="comparison-gap"><small>RECORDED TIME GAP</small><strong id="comparison-official-gap"></strong></div>
+            <div class="comparison-driver driver-second"><strong id="comparison-second-time"></strong><small id="comparison-second-lap"></small></div>
+          </div>
+          <section class="card comparison-charts" aria-label="Speed and estimated time gap">
+            <div class="comparison-cursor">
+              <p>Move across either chart to inspect. Click to pin or unpin.</p>
+              <button id="comparison-clear-cursor" class="secondary" type="button" disabled>Clear pin</button>
+            </div>
+            <dl class="comparison-readout">
+              <div><dt>DISTANCE</dt><dd id="comparison-distance">—</dd></div>
+              <div class="driver-first"><dt id="comparison-first-speed-label"></dt><dd id="comparison-first-speed">—</dd></div>
+              <div class="driver-second"><dt id="comparison-second-speed-label"></dt><dd id="comparison-second-speed">—</dd></div>
+              <div><dt id="comparison-speed-gap-label"></dt><dd id="comparison-speed-gap">—</dd></div>
+              <div><dt>ESTIMATED TIME GAP</dt><dd id="comparison-time-gap">—</dd></div>
+            </dl>
+            <figure class="trace">
+              <figcaption>Speed comparison</figcaption>
+              <div class="plot comparison-plot"><canvas id="comparison-chart" role="img" aria-label="Speed of two drivers by estimated lap distance"></canvas></div>
+            </figure>
+            <figure class="trace comparison-delta">
+              <figcaption>Estimated time delta <span>Negative means the first driver is ahead</span></figcaption>
+              <div class="plot comparison-delta-plot" id="comparison-delta-plot"><canvas id="comparison-delta-chart" role="img" aria-label="Estimated lap time delta by distance"></canvas></div>
+              <p id="comparison-delta-empty" class="empty" hidden>Not enough overlapping telemetry to estimate a time delta.</p>
+            </figure>
+          </section>
         </div>
       </section>
       <div id="session-overview" class="details">

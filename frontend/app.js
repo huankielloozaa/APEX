@@ -1,4 +1,5 @@
 import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=3";
+import { renderComparison, speedByDistance } from "./comparison.js?v=1";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -6,24 +7,37 @@ const session = get("session");
 const button = get("load");
 const overviewView = get("overview-view");
 const telemetryView = get("telemetry-view");
+const comparisonView = get("comparison-view");
 const dash = "—";
 let events = [];
 let pending;
 let catalogueStale = false;
 let loadTelemetry;
 
-function showView(telemetry = false) {
-  get("session-overview").hidden = telemetry;
-  get("telemetry-panel").hidden = !telemetry;
-  (telemetry ? overviewView : telemetryView).removeAttribute("aria-current");
-  (telemetry ? telemetryView : overviewView).setAttribute("aria-current", "page");
-  write("view-location", telemetry ? "Workspace / Telemetry" : "Workspace / Overview");
-  write("view-title", telemetry ? "Fastest Lap Telemetry" : "Session Overview");
-  write("view-intro", telemetry
-    ? "Hover over a chart to highlight the same sample across all channels."
-    : "Explore timing, classification and conditions from historical Formula 1 sessions.");
+const views = [
+  [overviewView, "session-overview", "Overview", "Session Overview",
+    "Explore timing, classification and conditions from historical Formula 1 sessions."],
+  [telemetryView, "telemetry-panel", "Telemetry", "Fastest Lap Telemetry",
+    "Hover over a chart to highlight the same sample across all channels."],
+  [comparisonView, "comparison-panel", "Driver Comparison", "Driver Comparison",
+    "Compare each driver's fastest timed lap with a recorded start. Distance is estimated from speed samples."],
+];
 
-  if (telemetry) loadTelemetry();
+function showView(selected = overviewView) {
+  get("metrics").hidden = selected === comparisonView;
+  for (const [control, panel, name, title, intro] of views) {
+    const active = control === selected;
+    get(panel).hidden = !active;
+    if (active) {
+      control.setAttribute("aria-current", "page");
+      write("view-location", "Workspace / " + name);
+      write("view-title", title);
+      write("view-intro", intro);
+    } else {
+      control.removeAttribute("aria-current");
+    }
+  }
+  if (selected === telemetryView) loadTelemetry();
 }
 
 function write(id, value) {
@@ -83,6 +97,95 @@ const units = (value, unit) => value == null ? dash : String(value) + unit;
 function lapTime(seconds) {
   const ms = Math.round(seconds * 1000);
   return Math.floor(ms / 60000) + ":" + (ms % 60000 / 1000).toFixed(3).padStart(6, "0");
+}
+
+const comparisonFirst = get("comparison-first");
+const comparisonSecond = get("comparison-second");
+const comparisonLoad = get("comparison-load");
+let comparisonLaps = new Map();
+let comparisonRequest;
+let destroyComparison;
+
+function comparisonStatus(message = "") {
+  write("comparison-status", message);
+  get("comparison-status").hidden = !message;
+}
+
+function clearComparison() {
+  comparisonRequest?.abort();
+  comparisonRequest = undefined;
+  destroyComparison?.();
+  destroyComparison = undefined;
+  get("comparison-result").hidden = true;
+  comparisonStatus();
+}
+
+function comparisonSelectionChanged() {
+  clearComparison();
+  const sameDriver = comparisonFirst.value === comparisonSecond.value;
+  comparisonLoad.disabled = sameDriver || comparisonLaps.size < 2;
+  if (sameDriver && comparisonLaps.size) comparisonStatus("Select two different drivers.");
+}
+
+function driverCode(lap) {
+  return lap.driver?.name_acronym ?? "#" + lap.driver_number;
+}
+
+function prepareComparison(key, laps) {
+  comparisonLaps = new Map(laps.map((lap) => [String(lap.driver_number), lap]));
+  const choices = laps.map((lap) => [lap.driver_number,
+    [driverCode(lap), lap.driver?.full_name].filter(Boolean).join(" · ")]);
+  options(comparisonFirst, choices);
+  options(comparisonSecond, choices);
+  if (laps.length >= 2) comparisonSecond.value = String(laps[1].driver_number);
+  comparisonView.disabled = laps.length < 2;
+  comparisonSelectionChanged();
+  get("comparison-form").onsubmit = (event) => {
+    event.preventDefault();
+    if (!comparisonLoad.disabled) loadComparison(key);
+  };
+}
+
+async function loadComparison(key) {
+  clearComparison();
+  const controller = new AbortController();
+  comparisonRequest = controller;
+  const { signal } = controller;
+  comparisonLoad.disabled = true;
+  comparisonStatus("Loading lap telemetry…");
+  try {
+    if (!window.Chart) throw new Error("Chart.js could not be loaded.");
+    const selected = [comparisonFirst.value, comparisonSecond.value].map((number) => comparisonLaps.get(number));
+    const responses = await Promise.all(selected.map((lap) => request(
+      `/sessions/${key}/drivers/${lap.driver_number}/laps/${lap.lap_number}/speed`, signal,
+    )));
+    if (signal.aborted) return;
+    const traces = responses.map((response, index) => {
+      const data = speedByDistance(response.points);
+      if (data.length < 2 || data.at(-1).x <= data[0].x) {
+        throw new Error("Speed telemetry is unavailable for " + driverCode(selected[index]) + ".");
+      }
+      return data;
+    });
+    get("comparison-result").hidden = false;
+    destroyComparison = renderComparison(traces, selected.map((lap) => ({
+      code: driverCode(lap),
+      number: lap.lap_number,
+      duration: lap.lap_duration,
+      timeLabel: lapTime(lap.lap_duration),
+    })));
+    comparisonStatus(responses.some((response) => response.stale) ? "Showing cached telemetry." : "");
+  } catch (error) {
+    if (signal.aborted) return;
+    controller.abort();
+    get("comparison-result").hidden = true;
+    comparisonStatus(error.message);
+  } finally {
+    if (comparisonRequest === controller) {
+      comparisonRequest = undefined;
+      comparisonLoad.disabled = false;
+    }
+  }
 }
 
 function metrics(selected, best, drivers, laps) {
@@ -146,6 +249,7 @@ function weather(row) {
 function reset(message) {
   resetTelemetry();
   loadTelemetry = undefined;
+  prepareComparison(null, []);
   showView();
   telemetryView.disabled = true;
   metrics();
@@ -220,6 +324,7 @@ async function loadSession() {
     weather(data.weather);
     loadTelemetry = prepareTelemetry(data.session.session_key, data.fastest_lap);
     telemetryView.disabled = !loadTelemetry;
+    prepareComparison(data.session.session_key, data.comparison_laps ?? []);
     const messages = [...data.warnings];
     if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
     status(messages.join(" "), messages.length ? loadSession : null);
@@ -276,5 +381,8 @@ meeting.onchange = () => { sessions(); selectionChanged(); };
 session.onchange = selectionChanged;
 get("filters").onsubmit = (event) => { event.preventDefault(); loadSession(); };
 overviewView.onclick = () => showView();
-telemetryView.onclick = () => showView(true);
+telemetryView.onclick = () => showView(telemetryView);
+comparisonView.onclick = () => showView(comparisonView);
+comparisonFirst.onchange = comparisonSelectionChanged;
+comparisonSecond.onchange = comparisonSelectionChanged;
 loadCatalogue(true);
