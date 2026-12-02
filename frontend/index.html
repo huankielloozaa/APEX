@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=22">
-  <script type="module" src="/static/app.js?v=26"></script>
+  <link rel="stylesheet" href="/static/app.css?v=23">
+  <script type="module" src="/static/app.js?v=27"></script>
 </head>
 <body>
   <aside>
@@ -20,14 +20,14 @@
       <button id="analysis-view" type="button" aria-controls="analysis-panel" disabled>Lap Analysis</button>
       <button id="tyre-view" type="button" aria-controls="tyre-panel" disabled>Tyre Strategy</button>
       <button id="championship-view" type="button" aria-controls="championship-panel">Championship</button>
-      <button disabled>Settings</button><small>More modules in development</small>
+      <button id="settings-view" type="button" aria-controls="settings-panel">Settings</button>
     </nav>
     <div class="version">HISTORICAL DATA · v0.1</div>
   </aside>
   <main>
     <header class="topbar"><span id="view-location">Workspace / Overview</span><a href="https://openf1.org/docs/">● OpenF1</a></header>
     <div class="workspace">
-      <div class="kicker">SESSION ANALYSIS</div>
+      <div class="kicker" id="view-kicker">SESSION ANALYSIS</div>
       <h1 id="view-title">Session Overview</h1>
       <p class="intro" id="view-intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
       <div id="session-controls">
@@ -51,7 +51,7 @@
         </p>
         <div class="telemetry-grid" id="telemetry-charts" hidden>
           <figure class="card trace trace-wide">
-            <figcaption>Speed <span>km/h</span></figcaption>
+            <figcaption>Speed <span id="telemetry-speed-unit">km/h</span></figcaption>
             <div class="plot"><canvas id="speed-chart" role="img" aria-label="Speed by elapsed lap time"></canvas></div>
           </figure>
           <figure class="card trace">
@@ -112,6 +112,11 @@
                 <input id="replay-slider" type="range" min="0" max="0" step="1" value="0" aria-label="Seek by lap">
                 <span class="replay-seek-labels" aria-hidden="true"><span id="replay-first-lap"></span><span id="replay-last-lap"></span></span>
               </div>
+              <label class="replay-rate">PLAYBACK SPEED
+                <select id="replay-speed">
+                  <option value="6">6×</option><option value="12" selected>12×</option><option value="24">24×</option>
+                </select>
+              </label>
             </div>
           </section>
           <div class="replay-mode-switch" role="group" aria-label="Replay display">
@@ -138,7 +143,6 @@
                 <label class="replay-map-time-control"><span>TIME IN LAP</span><strong id="replay-map-time">—</strong>
                   <input id="replay-map-seek" type="range" min="0" max="0" step="1" value="0" disabled>
                 </label>
-                <small class="replay-map-speed">12× PLAYBACK</small>
               </div>
             </section>
             <section id="replay-history" class="card replay-history" aria-labelledby="replay-history-title" hidden>
@@ -213,7 +217,7 @@
               <div><dt>ESTIMATED TIME GAP</dt><dd id="comparison-time-gap">—</dd></div>
             </dl>
             <figure class="trace">
-              <figcaption>Speed comparison</figcaption>
+              <figcaption>Speed comparison <span id="comparison-speed-unit">km/h</span></figcaption>
               <div class="plot comparison-plot"><canvas id="comparison-chart" role="img" aria-label="Speed of two drivers by estimated lap distance"></canvas></div>
             </figure>
             <figure class="trace comparison-delta">
@@ -391,6 +395,40 @@
             <p id="championship-empty" class="empty" hidden></p>
           </div>
         </section>
+      </section>
+      <section id="settings-panel" aria-label="Settings" hidden>
+        <div class="settings-grid">
+          <section class="card settings-card" aria-labelledby="settings-display-title">
+            <header><h2 id="settings-display-title">Display</h2></header>
+            <div class="settings-fields">
+              <label>SPEED UNIT
+                <select id="settings-speed-unit" aria-describedby="settings-speed-unit-note">
+                  <option value="km/h">km/h</option><option value="mph">mph</option>
+                </select>
+              </label>
+              <p id="settings-speed-unit-note">Used in Telemetry and Driver Comparison.</p>
+            </div>
+          </section>
+          <section class="card settings-card" aria-labelledby="settings-replay-title">
+            <header><h2 id="settings-replay-title">Race Replay</h2></header>
+            <div class="settings-fields">
+              <label>PLAYBACK SPEED
+                <select id="settings-replay-speed">
+                  <option value="6">6×</option><option value="12">12×</option><option value="24">24×</option>
+                </select>
+              </label>
+              <label>DEFAULT VIEW
+                <select id="settings-replay-view">
+                  <option value="map">Track map</option><option value="history">Position history</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+        <div class="settings-actions">
+          <p id="settings-status" role="status"></p>
+          <button type="button" class="secondary" id="settings-reset">Reset to defaults</button>
+        </div>
       </section>
       <div id="session-overview" class="details">
         <section class="card">

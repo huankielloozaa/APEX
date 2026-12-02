@@ -7,13 +7,14 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Select a season from 2023 onward, a Grand Prix, and a completed session.
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
-- Open **Race Replay** in a completed race or sprint to watch car locations animate on the track at 12× speed when GPS data is available. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate.
+- Open **Race Replay** in a completed race or sprint to watch car locations animate on the track when GPS data is available. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate. Change the playback speed to 6×, 12×, or 24× from the replay controls.
 - Open **Championship** to view the standings after a selected Grand Prix. Use the numbered round cards or select a Grand Prix on the chart to update the standings. The crown marks the officially confirmed title round and the champion from that round onward.
 - In **Championship**, compare total points or the gap to each round's leader for up to three drivers or constructors. Each comparison card shows the points total and the change since the previous Grand Prix. Drivers already in the standings who missed the selected race can still be identified using earlier race or sprint records from the same season.
 - Open **Driver Comparison** to overlay the speed of two drivers on timed laps with a recorded start. Pick laps separately or select a lap number available for both drivers. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
 - Open **Lap Analysis** to see a driver's recorded lap times. **Pace** compresses the upper end of the time scale when unusually slow laps would obscure typical pace. **All laps** uses a linear scale. Select a lap to see sector durations and differences relative to that driver's best recorded lap, or open it in Driver Comparison when eligible.
 - Open **Tyre Strategy** to compare tyre compounds, stint lengths, recorded pit visits, and lap pace for up to two drivers on the same lap axis. Hover or pin a lap to see both drivers' times and compounds, or select a stint to inspect it in Lap Analysis.
 - Open **Telemetry** in the sidebar to view speed, throttle, brake, engine RPM, and gear for the fastest recorded lap. Sessions through 2025 also have a DRS chart. For sessions from 2026, OpenF1 telemetry does not currently include Active Aero or Overtake Mode states. Hover over one chart to highlight the same sample on the others. Switch back to **Overview** for the session results.
+- Open **Settings** to choose km/h or mph for Telemetry and Driver Comparison, along with the default replay view and speed. Preferences are stored in the browser. **Reset to defaults** restores km/h, the track map, and 12× replay.
 
 ![APEX Session Overview for the 2023 Singapore Grand Prix](docs/overview.png)
 
@@ -85,8 +86,7 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 
 ## Roadmap
 
-1. Add Settings for local preferences, including units and replay speed.
-2. Investigate verified 2026 Active Aero and Overtake Mode telemetry sources. Add charts if actual state data becomes available.
+1. Investigate verified 2026 Active Aero and Overtake Mode telemetry sources. Add charts if actual state data becomes available.
 
 ## Data and licence
 

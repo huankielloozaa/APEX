@@ -1,3 +1,5 @@
+import { displaySpeed } from "./settings.js?v=1";
+
 const plots = document.getElementById("telemetry-charts");
 const retry = document.getElementById("telemetry-retry");
 const status = document.getElementById("telemetry-status");
@@ -5,7 +7,7 @@ const modeNote = document.getElementById("telemetry-mode-note");
 const charts = [];
 const drsLabels = ["Off", "Eligible", "On"];
 const channels = [
-  ["speed-chart", "speed_kmh", "Speed (km/h)", "#ff5555"],
+  ["speed-chart", "speed_kmh", "Speed", "#ff5555"],
   ["throttle-chart", "throttle_pct", "Throttle (%)", "#55d9a1"],
   ["brake-chart", "brake_raw", "Brake (source value)", "#ffbb55", { stepped: true }],
   ["rpm-chart", "rpm", "Engine speed (RPM)", "#9caaff"],
@@ -13,6 +15,25 @@ const channels = [
   ["drs-chart", "drs_state", "DRS", "#62ccff", { stepped: "before", stateLabels: drsLabels }],
 ];
 let pending;
+let speedUnit = "km/h";
+let speedPoints;
+
+function traceData(points, field) {
+  return points.map((point) => ({
+    x: point.elapsed_seconds,
+    y: field === "speed_kmh" ? displaySpeed(point[field], speedUnit) : point[field] ?? null,
+  }));
+}
+
+export function setTelemetrySpeedUnit(unit) {
+  speedUnit = unit;
+  document.getElementById("telemetry-speed-unit").textContent = unit;
+  if (!charts.length) return;
+  const chart = charts[0];
+  chart.data.datasets[0].data = traceData(speedPoints, "speed_kmh");
+  chart.options.scales.y.title.text = "Speed (" + unit + ")";
+  chart.update("none");
+}
 
 function clearCharts() {
   for (const chart of charts) chart.destroy();
@@ -29,6 +50,7 @@ function highlightSample(index) {
 
 function createTrace(canvasId, points, field, label, colour, options = {}) {
   const { stepped = false, integerTicks = false, stateLabels } = options;
+  const isSpeed = field === "speed_kmh";
   const stateAxis = stateLabels && {
     min: 0,
     max: stateLabels.length - 1,
@@ -39,10 +61,7 @@ function createTrace(canvasId, points, field, label, colour, options = {}) {
     data: {
       datasets: [{
         label,
-        data: points.map((point) => ({
-          x: point.elapsed_seconds,
-          y: point[field] ?? null,
-        })),
+        data: traceData(points, field),
         borderColor: colour,
         borderWidth: 2,
         pointRadius: stateLabels ? 1.5 : 0,
@@ -56,8 +75,10 @@ function createTrace(canvasId, points, field, label, colour, options = {}) {
       color: "#b3bfce",
       plugins: {
         legend: { display: false },
-        tooltip: stateLabels ? {
-          callbacks: { label: ({ parsed }) => label + ": " + stateLabels[parsed.y] },
+        tooltip: isSpeed || stateLabels ? {
+          callbacks: { label: ({ parsed }) => label + ": " + (
+            isSpeed ? parsed.y.toFixed(1) + " " + speedUnit : stateLabels[parsed.y]
+          ) },
         } : {},
       },
       interaction: { mode: "nearest", axis: "x", intersect: false },
@@ -69,6 +90,7 @@ function createTrace(canvasId, points, field, label, colour, options = {}) {
           grid: { color: "#252a35" },
         },
         y: {
+          title: { display: isSpeed, text: isSpeed ? "Speed (" + speedUnit + ")" : "" },
           grid: { color: "#252a35" },
           ticks: integerTicks ? { precision: 0, stepSize: 1 } : {},
           ...stateAxis,
@@ -86,6 +108,7 @@ export function resetTelemetry() {
   pending?.abort();
   pending = undefined;
   clearCharts();
+  speedPoints = undefined;
   plots.hidden = true;
   modeNote.hidden = true;
   retry.hidden = true;
@@ -133,6 +156,7 @@ export function prepareTelemetry(sessionKey, lap) {
       document.getElementById("drs-plot").hidden = !hasDrs;
       document.getElementById("drs-empty").hidden = hasDrs;
       plots.hidden = false;
+      speedPoints = data.points;
       for (const [id, field, label, colour, options] of channels) {
         if (field === "drs_state" && !hasDrs) continue;
         charts.push(createTrace(id, data.points, field, label, colour, options));

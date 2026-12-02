@@ -38,7 +38,7 @@ Race Replay pokazuje ostatnie zapisane pozycje w pobliżu końca każdego okrą�
 
 Wykres historii pozycji i tabela przesuwają się razem z odtwarzaniem. Podsumowanie stale pokazuje lidera i pozycję obserwowanego kierowcy.
 
-Mapa odtwarza rzeczywiste próbki pozycji samochodów, gdy są dostępne, przy prędkości 12×. Pozycje między bliskimi próbkami są interpolowane. Długie przerwy nie tworzą wymyślonych trajektorii. Można przewijać czas wewnątrz okrążenia lub wrócić do widoku Position history.
+Mapa odtwarza rzeczywiste próbki pozycji samochodów, gdy są dostępne, z prędkością 6×, 12× lub 24×. Pozycje między bliskimi próbkami są interpolowane. Długie przerwy nie tworzą wymyślonych trajektorii. Można przewijać czas wewnątrz okrążenia lub wrócić do widoku Position history. Prędkość można zmienić podczas odtwarzania.
 
 ## Klasyfikacja mistrzostw
 
@@ -48,7 +48,10 @@ Złota korona i wyróżnienie rundy opierają się na potwierdzeniach Formula 1.
 
 Wykres porównuje sumę punktów lub stratę do lidera dla maksymalnie trzech kierowców lub konstruktorów. Karty pokazują dorobek i zmianę punktów od poprzedniego Grand Prix. Rundę można wybrać na wykresie lub przyciskami, a złoty przycisk przenosi do rundy zdobycia tytułu. Brak danych zostawia przerwę w przebiegu.
 
+## Ustawienia
+
+Settings zapisuje w przeglądarce jednostkę prędkości dla Telemetry i Driver Comparison oraz prędkość i domyślny widok Race Replay. Reset to defaults przywraca km/h, 12× i mapę toru.
+
 ## Co dalej
 
-- Settings — lokalne preferencje, m.in. jednostki i szybkość odtwarzania.
 - Active Aero i Overtake Mode — sprawdzić, czy pojawią się wiarygodne dane z rzeczywistymi stanami, i wtedy rozważyć dodanie wykresów.

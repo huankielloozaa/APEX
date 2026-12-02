@@ -1,11 +1,11 @@
-import { createReplayMap } from "./replay-map.js?v=1";
+import { createReplayMap } from "./replay-map.js?v=2";
 
 const get = (id) => document.getElementById(id);
 const clock = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "UTC" });
 const stepDelay = 850;
 const traceColours = ["#ff777c", "#ffd18b", "#72d3ba", "#a6cdff"];
 
-export function createRaceReplay({ request, options, driverCode }) {
+export function createRaceReplay({ request, options, driverCode, settings }) {
   const slider = get("replay-slider");
   const follow = get("replay-driver");
   const play = get("replay-play");
@@ -18,6 +18,7 @@ export function createRaceReplay({ request, options, driverCode }) {
   const chartNote = get("replay-chart-note");
   const mapMode = get("replay-mode-map");
   const historyMode = get("replay-mode-history");
+  const speed = get("replay-speed");
   let session;
   let pending;
   let loaded = false;
@@ -28,10 +29,12 @@ export function createRaceReplay({ request, options, driverCode }) {
   let seekTimer;
   let chart;
   let playing = false;
-  let mode = "map";
+  let defaultMode = settings.values.replayView;
+  let mode = defaultMode;
   let snapshot;
   const replayMap = createReplayMap({
     request,
+    playbackSpeed: () => settings.values.replaySpeed,
     driverLabel: (number) => driverCode(drivers.get(number) ?? { driver_number: number }),
     followedNumber: () => follow.value ? Number(follow.value) : null,
     onSnapshot: (positions, date) => renderSnapshot({ positions, date }),
@@ -244,6 +247,11 @@ export function createRaceReplay({ request, options, driverCode }) {
   }
 
   async function open() {
+    if (defaultMode !== settings.values.replayView) {
+      defaultMode = settings.values.replayView;
+      if (frames.length) chooseMode(defaultMode);
+      else updateModeControls(defaultMode);
+    }
     if (!session || loaded || pending) return;
     const controller = new AbortController();
     pending = controller;
@@ -270,7 +278,9 @@ export function createRaceReplay({ request, options, driverCode }) {
       get("replay-first-lap").textContent = "LAP " + frames[0].lap_number;
       get("replay-last-lap").textContent = "LAP " + frames.at(-1).lap_number;
       result.hidden = false;
+      pause();
       showFrame(0);
+      if (mode === "history") drawHistory();
       const messages = [];
       if (frames.length < frames.at(-1).lap_number) messages.push("Some lap snapshots are unavailable.");
       if (data.stale) messages.push("Showing cached replay data.");
@@ -291,21 +301,25 @@ export function createRaceReplay({ request, options, driverCode }) {
     showFrame(index);
   }
 
-  function chooseMode(nextMode) {
-    if (mode === nextMode || !frames.length) return;
-    pause();
+  function updateModeControls(nextMode) {
     mode = nextMode;
     mapMode.setAttribute("aria-pressed", String(mode === "map"));
     historyMode.setAttribute("aria-pressed", String(mode === "history"));
     get("replay-map").hidden = mode !== "map";
     get("replay-history").hidden = mode !== "history";
+    get("replay-tower-caption").textContent = "Last reported positions near the end of the lap.";
+  }
+
+  function chooseMode(nextMode) {
+    if (mode === nextMode || !frames.length) return;
+    pause();
+    updateModeControls(nextMode);
     if (mode === "map") {
       chart?.destroy();
       chart = undefined;
     } else {
       replayMap.close();
       play.disabled = frames.length < 2;
-      get("replay-tower-caption").textContent = "Last reported positions near the end of the lap.";
     }
     showFrame(frameIndex);
     if (mode === "history") drawHistory();
@@ -332,7 +346,17 @@ export function createRaceReplay({ request, options, driverCode }) {
   };
   mapMode.onclick = () => chooseMode("map");
   historyMode.onclick = () => chooseMode("history");
+  speed.onchange = () => settings.setReplaySpeed(Number(speed.value));
+  speed.value = String(settings.values.replaySpeed);
   retry.onclick = open;
+  function startHistoryTimer() {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      showFrame(frameIndex + 1);
+      if (frameIndex === frames.length - 1) pause();
+    }, stepDelay * 12 / settings.values.replaySpeed);
+  }
+
   play.onclick = () => {
     if (playing) {
       pause();
@@ -346,10 +370,7 @@ export function createRaceReplay({ request, options, driverCode }) {
       return;
     }
     if (frameIndex === frames.length - 1) showFrame(0);
-    timer = setInterval(() => {
-      showFrame(frameIndex + 1);
-      if (frameIndex === frames.length - 1) pause();
-    }, stepDelay);
+    startHistoryTimer();
   };
 
   return {
@@ -367,16 +388,17 @@ export function createRaceReplay({ request, options, driverCode }) {
       frames = [];
       frameIndex = 0;
       snapshot = undefined;
-      mode = "map";
-      mapMode.setAttribute("aria-pressed", "true");
-      historyMode.setAttribute("aria-pressed", "false");
-      get("replay-map").hidden = false;
-      get("replay-history").hidden = true;
+      defaultMode = settings.values.replayView;
+      updateModeControls(defaultMode);
       result.hidden = true;
       showStatus();
     },
     setCircuit(key, points) {
       if (String(session) === String(key)) replayMap.setCircuit(points);
+    },
+    updateSpeed() {
+      speed.value = String(settings.values.replaySpeed);
+      if (playing && mode === "history") startHistoryTimer();
     },
     open,
     pause,

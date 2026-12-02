@@ -1,9 +1,10 @@
-import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=5";
-import { renderComparison, speedByDistance } from "./comparison.js?v=3";
+import { prepareTelemetry, resetTelemetry, setTelemetrySpeedUnit } from "./telemetry.js?v=6";
+import { renderComparison, speedByDistance } from "./comparison.js?v=4";
 import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=6";
 import { createTyreStrategy } from "./tyre-strategy.js?v=2";
-import { createRaceReplay } from "./replay.js?v=3";
+import { createRaceReplay } from "./replay.js?v=4";
 import { createChampionship } from "./championship.js?v=5";
+import { createSettings } from "./settings.js?v=1";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -16,6 +17,7 @@ const analysisView = get("analysis-view");
 const tyreView = get("tyre-view");
 const replayView = get("replay-view");
 const championshipView = get("championship-view");
+const settingsView = get("settings-view");
 const dash = "—";
 let events = [];
 let pending;
@@ -38,12 +40,15 @@ const views = [
     "Compare tyre stints, pit visits and pace on the same lap axis."],
   [championshipView, "championship-panel", "Championship", "Championship",
     "See the drivers’ and constructors’ standings after any completed Grand Prix."],
+  [settingsView, "settings-panel", "Settings", "Settings",
+    "Customize speed units and replay. Preferences are stored in this browser."],
 ];
 
 function showView(selected = overviewView) {
   activeView = selected;
-  get("session-controls").hidden = selected === championshipView;
+  get("session-controls").hidden = selected === championshipView || selected === settingsView;
   get("metrics").hidden = selected !== overviewView && selected !== telemetryView;
+  write("view-kicker", selected === settingsView ? "PREFERENCES" : "SESSION ANALYSIS");
   for (const [control, panel, name, title, intro] of views) {
     const active = control === selected;
     get(panel).hidden = !active;
@@ -132,7 +137,7 @@ const comparisonSharedLap = get("comparison-shared-lap");
 const comparisonLoad = get("comparison-load");
 let comparisonLaps = new Map();
 let comparisonRequest;
-let destroyComparison;
+let comparisonCharts;
 const lapAnalysis = createLapAnalysis({
   request, options, lapTime, driverCode, canCompare: canCompareLap, compare: compareAnalyzedLap,
 });
@@ -144,7 +149,15 @@ const tyreStrategy = createTyreStrategy({
     analysisView.focus();
   },
 });
-const raceReplay = createRaceReplay({ request, options, driverCode });
+const settings = createSettings((values, previous) => {
+  if (values.speedUnit !== previous.speedUnit) {
+    setTelemetrySpeedUnit(values.speedUnit);
+    comparisonCharts?.setSpeedUnit(values.speedUnit);
+  }
+  if (values.replaySpeed !== previous.replaySpeed) raceReplay.updateSpeed();
+});
+setTelemetrySpeedUnit(settings.values.speedUnit);
+const raceReplay = createRaceReplay({ request, options, driverCode, settings });
 
 function comparisonStatus(message = "") {
   write("comparison-status", message);
@@ -154,8 +167,8 @@ function comparisonStatus(message = "") {
 function clearComparison() {
   comparisonRequest?.abort();
   comparisonRequest = undefined;
-  destroyComparison?.();
-  destroyComparison = undefined;
+  comparisonCharts?.destroy();
+  comparisonCharts = undefined;
   get("comparison-result").hidden = true;
   comparisonStatus();
 }
@@ -296,10 +309,10 @@ async function loadComparison(key) {
       return data;
     });
     get("comparison-result").hidden = false;
-    destroyComparison = renderComparison(traces, selected.map((lap) => ({
+    comparisonCharts = renderComparison(traces, selected.map((lap) => ({
       code: driverCode(lap),
       duration: lap.lap_duration,
-    })));
+    })), settings.values.speedUnit);
     comparisonStatus(responses.some((response) => response.stale) ? "Showing cached telemetry." : "");
   } catch (error) {
     if (signal.aborted) return;
@@ -382,7 +395,7 @@ function reset(message) {
   analysisView.disabled = true;
   tyreView.disabled = true;
   replayView.disabled = true;
-  if (activeView !== championshipView) showView();
+  if (activeView !== championshipView && activeView !== settingsView) showView();
   telemetryView.disabled = true;
   metrics();
   weather();
@@ -532,6 +545,7 @@ analysisView.onclick = () => showView(analysisView);
 tyreView.onclick = () => showView(tyreView);
 replayView.onclick = () => showView(replayView);
 championshipView.onclick = () => showView(championshipView);
+settingsView.onclick = () => showView(settingsView);
 for (const selectors of comparisonSelectors) {
   selectors.driver.onchange = () => {
     updateLapOptions(selectors);

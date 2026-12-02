@@ -1,3 +1,5 @@
+import { displaySpeed } from "./settings.js?v=1";
+
 const get = (id) => document.getElementById(id);
 const muted = "#b3bfce";
 const grid = "#252a35";
@@ -115,7 +117,7 @@ function bindRangeSelection(chart, signal, { preview, zoom, pin }) {
   canvas.addEventListener("lostpointercapture", cancel, { signal });
 }
 
-export function renderComparison(traces, laps) {
+export function renderComparison(traces, laps, speedUnit) {
   const charts = [];
   const drivers = laps.map(({ code }) => code);
   const delta = deltaTrace(traces);
@@ -139,15 +141,18 @@ export function renderComparison(traces, laps) {
   const clear = get("comparison-clear-cursor");
   const resetZoom = get("comparison-reset-zoom");
   const zoomStatus = get("comparison-zoom-status");
+  const speedTitle = () => "Speed (" + speedUnit + ")";
+  const speedTrace = (trace) => trace.map(({ x, y }) => ({ x, y: displaySpeed(y, speedUnit) }));
+  get("comparison-speed-unit").textContent = speedUnit;
   function updateReadout() {
     const speeds = traces.map((trace) => cursor == null ? null : valueAt(trace, cursor, "y"));
     const estimatedDelta = cursor == null ? null : timeDelta(traces, cursor);
-    const speedText = (speed) => speed == null ? "—" : speed.toFixed(1) + " km/h";
+    const speedText = (speed) => speed == null ? "—" : displaySpeed(speed, speedUnit).toFixed(1) + " " + speedUnit;
     get("comparison-distance").textContent = cursor == null ? "—" : distanceFormat.format(cursor) + " m";
     get("comparison-first-speed").textContent = speedText(speeds[0]);
     get("comparison-second-speed").textContent = speedText(speeds[1]);
     get("comparison-speed-gap").textContent = speeds.some((speed) => speed == null)
-      ? "—" : speedDifference.format(speeds[0] - speeds[1]) + " km/h";
+      ? "—" : speedDifference.format(displaySpeed(speeds[0] - speeds[1], speedUnit)) + " " + speedUnit;
     get("comparison-time-gap").textContent = estimatedDelta == null
       ? "—" : leadText(estimatedDelta, drivers, "ahead by", "Level");
     clear.disabled = !pinned;
@@ -245,10 +250,10 @@ export function renderComparison(traces, laps) {
   resetZoom.disabled = true;
   zoomStatus.textContent = "";
   try {
-    charts.push(chart("comparison-chart", traces.map((data, index) => ({
-      data, borderColor: colours[index], borderDash: index === 0 ? [] : [7, 4],
+    charts.push(chart("comparison-chart", traces.map((trace, index) => ({
+      data: speedTrace(trace), borderColor: colours[index], borderDash: index === 0 ? [] : [7, 4],
       borderWidth: 2, pointRadius: 0,
-    })), "Speed (km/h)", delta.length < 2));
+    })), speedTitle(), delta.length < 2));
     if (delta.length >= 2) {
       charts.push(chart("comparison-delta-chart", [{
         data: delta, borderColor: "#c5a6ff", borderWidth: 2, pointRadius: 0, fill: "origin",
@@ -281,10 +286,21 @@ export function renderComparison(traces, laps) {
     redraw();
   };
   resetZoom.onclick = () => zoom(fullRange);
-  return () => {
-    listeners.abort();
-    clear.onclick = null;
-    resetZoom.onclick = null;
-    for (const plot of charts) plot.destroy();
+  return {
+    setSpeedUnit(unit) {
+      speedUnit = unit;
+      const speedChart = charts[0];
+      speedChart.data.datasets.forEach((dataset, index) => { dataset.data = speedTrace(traces[index]); });
+      speedChart.options.scales.y.title.text = speedTitle();
+      get("comparison-speed-unit").textContent = unit;
+      updateReadout();
+      speedChart.update("none");
+    },
+    destroy() {
+      listeners.abort();
+      clear.onclick = null;
+      resetZoom.onclick = null;
+      for (const plot of charts) plot.destroy();
+    },
   };
 }

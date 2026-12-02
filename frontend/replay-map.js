@@ -1,5 +1,4 @@
 const get = (id) => document.getElementById(id);
-const speed = 12;
 
 function locationAt(track, time) {
   let low = 0;
@@ -41,7 +40,7 @@ function timeText(ms) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
-export function createReplayMap({ request, driverLabel, followedNumber, onSnapshot, onState, onEnd, pauseReplay }) {
+export function createReplayMap({ request, driverLabel, followedNumber, onSnapshot, onState, onEnd, pauseReplay, playbackSpeed }) {
   const canvas = get("replay-map-canvas");
   const context = canvas.getContext("2d");
   const seek = get("replay-map-seek");
@@ -253,7 +252,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
       function tick(now) {
         const elapsed = Math.min(120, Math.max(0, now - previous));
         previous = now;
-        paint(Math.min(data.duration_ms, time + elapsed * speed));
+        paint(Math.min(data.duration_ms, time + elapsed * playbackSpeed()));
         if (time >= data.duration_ms) {
           animation = undefined;
           onEnd();
