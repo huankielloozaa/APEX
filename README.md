@@ -1,5 +1,7 @@
 # APEX 1.0 — Formula 1 Telemetry & Race Analytics
 
+**[▶ Watch the 45-second demo](https://www.youtube.com/watch?v=_7nokboRp-Q)**
+
 <img src="frontend/apex-logo.png" alt="APEX logo" width="230">
 
 APEX is an independent educational project for exploring historical Formula 1 sessions using real OpenF1 data. It is not affiliated with Formula 1, the FIA, or Formula One Management.
