@@ -51,6 +51,70 @@ function leadText(delta, drivers, verb, equalText) {
   return drivers[delta < 0 ? 0 : 1] + " " + verb + " " + (milliseconds / 1000).toFixed(3) + " s";
 }
 
+function bindRangeSelection(chart, signal, { preview, zoom, pin }) {
+  const { canvas } = chart;
+  const dragThreshold = 6;
+  let pointer;
+
+  function position(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * chart.width / rect.width,
+      y: (event.clientY - rect.top) * chart.height / rect.height,
+    };
+  }
+
+  function inside({ x, y }) {
+    const { left, right, top, bottom } = chart.chartArea;
+    return x >= left && x <= right && y >= top && y <= bottom;
+  }
+
+  function distance(x) {
+    const { left, right } = chart.chartArea;
+    return chart.scales.x.getValueForPixel(Math.max(left, Math.min(right, x)));
+  }
+
+  function selection(x) {
+    if (Math.abs(x - pointer.x) < dragThreshold) return null;
+    const end = distance(x);
+    return [Math.min(pointer.distance, end), Math.max(pointer.distance, end)];
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (pointer || !event.isPrimary || event.button !== 0) return;
+    const point = position(event);
+    if (!inside(point)) return;
+    pointer = { ...point, id: event.pointerId, distance: distance(point.x), moved: false };
+    canvas.setPointerCapture(event.pointerId);
+  }, { signal });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (pointer?.id !== event.pointerId) return;
+    const point = position(event);
+    pointer.moved ||= Math.hypot(point.x - pointer.x, point.y - pointer.y) >= dragThreshold;
+    preview(selection(point.x));
+  }, { signal });
+
+  canvas.addEventListener("pointerup", (event) => {
+    if (pointer?.id !== event.pointerId) return;
+    const point = position(event);
+    const range = selection(point.x);
+    const click = !pointer.moved && Math.hypot(point.x - pointer.x, point.y - pointer.y) < dragThreshold;
+    pointer = undefined;
+    preview(null);
+    if (range && range[1] > range[0]) zoom(range);
+    else if (click && inside(point)) pin(distance(point.x));
+  }, { signal });
+
+  function cancel(event) {
+    if (pointer?.id !== event.pointerId) return;
+    pointer = undefined;
+    preview(null);
+  }
+  canvas.addEventListener("pointercancel", cancel, { signal });
+  canvas.addEventListener("lostpointercapture", cancel, { signal });
+}
+
 export function renderComparison(traces, laps) {
   const charts = [];
   const drivers = laps.map(({ code }) => code);
@@ -72,7 +136,13 @@ export function renderComparison(traces, laps) {
 
   let cursor = null;
   let pinned = false;
+  const fullRange = [0, maxDistance];
+  let visibleRange = fullRange;
+  let previewRange = null;
+  const listeners = new AbortController();
   const clear = get("comparison-clear-cursor");
+  const resetZoom = get("comparison-reset-zoom");
+  const zoomStatus = get("comparison-zoom-status");
   function updateReadout() {
     const speeds = traces.map((trace) => cursor == null ? null : valueAt(trace, cursor, "y"));
     const estimatedDelta = cursor == null ? null : timeDelta(traces, cursor);
@@ -92,23 +162,48 @@ export function renderComparison(traces, laps) {
     for (const chart of charts) chart.draw();
   }
 
+  function zoom(range) {
+    visibleRange = range;
+    const [min, max] = range;
+    if (!pinned || cursor < min || cursor > max) {
+      cursor = null;
+      pinned = false;
+    }
+    resetZoom.disabled = range === fullRange;
+    zoomStatus.textContent = range === fullRange ? "" :
+      distanceFormat.format(min) + "–" + distanceFormat.format(max) + " m";
+    updateReadout();
+    for (const plot of charts) {
+      plot.options.scales.x.min = min;
+      plot.options.scales.x.max = max;
+      plot.update("none");
+    }
+  }
+
   const crosshair = {
     id: "comparisonCrosshair",
     afterEvent(chart, { event, inChartArea, replay }) {
-      if (replay) return;
+      if (replay || previewRange || pinned || event.type === "click") return;
       if (!inChartArea || event.type === "mouseout") {
-        if (pinned || cursor == null) return;
+        if (cursor == null) return;
         cursor = null;
       } else {
-        if (pinned && event.type !== "click") return;
-        if (event.type === "click") pinned = !pinned;
-        cursor = Math.max(0, Math.min(maxDistance, chart.scales.x.getValueForPixel(event.x)));
+        const [min, max] = visibleRange;
+        cursor = Math.max(min, Math.min(max, chart.scales.x.getValueForPixel(event.x)));
       }
       redraw();
     },
     afterDatasetsDraw(chart) {
-      if (cursor == null) return;
       const { ctx, chartArea } = chart;
+      if (previewRange) {
+        const [left, right] = previewRange.map((distance) => chart.scales.x.getPixelForValue(distance));
+        ctx.save();
+        ctx.fillStyle = "#62ccff30";
+        ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
+        ctx.restore();
+        return;
+      }
+      if (cursor == null) return;
       const x = chart.scales.x.getPixelForValue(cursor);
       ctx.save();
       ctx.strokeStyle = pinned ? "#edf0f6" : "#b3bfce";
@@ -151,6 +246,8 @@ export function renderComparison(traces, laps) {
   }
 
   updateReadout();
+  resetZoom.disabled = true;
+  zoomStatus.textContent = "";
   try {
     charts.push(chart("comparison-chart", traces.map((data, index) => ({
       data, borderColor: colours[index], borderDash: index === 0 ? [] : [7, 4],
@@ -162,7 +259,23 @@ export function renderComparison(traces, laps) {
         backgroundColor: "#c5a6ff20",
       }], "First − second (s)", true, true));
     }
+    for (const plot of charts) {
+      bindRangeSelection(plot, listeners.signal, {
+        preview(range) {
+          if (!range && !previewRange) return;
+          previewRange = range;
+          for (const chart of charts) chart.draw();
+        },
+        zoom,
+        pin(distance) {
+          cursor = distance;
+          pinned = !pinned;
+          redraw();
+        },
+      });
+    }
   } catch (error) {
+    listeners.abort();
     for (const plot of charts) plot.destroy();
     throw error;
   }
@@ -171,8 +284,11 @@ export function renderComparison(traces, laps) {
     cursor = null;
     redraw();
   };
+  resetZoom.onclick = () => zoom(fullRange);
   return () => {
+    listeners.abort();
     clear.onclick = null;
+    resetZoom.onclick = null;
     for (const plot of charts) plot.destroy();
   };
 }

@@ -1,5 +1,5 @@
 import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=3";
-import { renderComparison, speedByDistance } from "./comparison.js?v=1";
+import { renderComparison, speedByDistance } from "./comparison.js?v=2";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");

@@ -52,8 +52,8 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=5", "/static/app.js?v=6", "/static/telemetry.js?v=3",
-                 "/static/comparison.js?v=1"):
+    for path in ("/", "/static/app.css?v=6", "/static/app.js?v=7", "/static/telemetry.js?v=3",
+                 "/static/comparison.js?v=2"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"

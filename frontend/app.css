@@ -49,7 +49,11 @@ h1 { margin: 4px 0 0; font-size: clamp(26px, 2.5vw, 38px); letter-spacing: -.035
 .comparison-summary .driver-second { text-align: right; }
 .driver-first { color: #ff6868; }
 .driver-second { color: #62ccff; }
-.comparison-cursor { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 14px; color: var(--muted); }
+.comparison-cursor { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 14px; color: var(--muted); }
+.comparison-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#comparison-zoom-status { font: 11px var(--mono); }
+#comparison-zoom-status:empty { display: none; }
+.comparison-charts canvas { cursor: crosshair; touch-action: pan-y; }
 .comparison-cursor p { margin: 0; font-size: 12px; }
 .comparison-cursor button { white-space: nowrap; }
 .comparison-cursor button:disabled { opacity: .5; cursor: default; }

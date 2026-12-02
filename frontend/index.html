@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=5">
-  <script type="module" src="/static/app.js?v=6"></script>
+  <link rel="stylesheet" href="/static/app.css?v=6">
+  <script type="module" src="/static/app.js?v=7"></script>
 </head>
 <body>
   <aside>
@@ -86,8 +86,12 @@
           </div>
           <section class="card comparison-charts" aria-label="Speed and estimated time gap">
             <div class="comparison-cursor">
-              <p>Move across either chart to inspect. Click to pin or unpin.</p>
-              <button id="comparison-clear-cursor" class="secondary" type="button" disabled>Clear pin</button>
+              <p>Click to pin or unpin. Drag across either chart to zoom.</p>
+              <div class="comparison-controls">
+                <span id="comparison-zoom-status" role="status"></span>
+                <button id="comparison-clear-cursor" class="secondary" type="button" disabled>Clear pin</button>
+                <button id="comparison-reset-zoom" class="secondary" type="button" disabled>Reset zoom</button>
+              </div>
             </div>
             <dl class="comparison-readout">
               <div><dt>DISTANCE</dt><dd id="comparison-distance">—</dd></div>

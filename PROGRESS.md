@@ -16,6 +16,8 @@ Driver Comparison pozwala wybrać dwóch kierowców z tej samej sesji i nałoży
 
 Nad wykresami są zapisane czasy okrążeń i ich różnica. Pod prędkością widać szacowaną różnicę czasu na wspólnym dystansie. Kursor działa na obu wykresach i można go przypiąć kliknięciem.
 
+Przeciągnięcie po jednym z wykresów przybliża ten sam odcinek na obu. Przycisk Reset zoom przywraca pełny dystans.
+
 ## Co dalej
 
-Następne będzie przybliżanie fragmentów okrążenia w porównaniu kierowców.
+Następny będzie wybór konkretnego okrążenia każdego kierowcy.
