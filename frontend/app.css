@@ -269,7 +269,10 @@ select { display: block; width: 100%; margin-top: 6px; height: 42px; padding: 0 
 .replay-mode-switch { display: flex; flex-wrap: wrap; gap: 6px; }
 .replay-mode-switch [aria-pressed="true"] { border-color: var(--selected-border); background: var(--selected); color: var(--selected-ink); }
 .replay-map-stage { position: relative; overflow: hidden; margin: 0 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--recessed); }
-#replay-map-canvas { max-height: none; height: auto; }
+#replay-map-canvas { max-height: none; height: auto; aspect-ratio: 960 / 455; }
+@media (max-width: 600px) {
+  #replay-map-canvas { aspect-ratio: 16 / 10; }
+}
 .replay-map-status { position: absolute; inset: auto 8px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; pointer-events: none; }
 .replay-map-status p { margin: 0; padding: 5px 8px; color: var(--ink); background: var(--recessed); border-radius: 4px; font-size: 12px; }
 .replay-map-status button { pointer-events: auto; }

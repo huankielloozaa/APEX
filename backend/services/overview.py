@@ -60,7 +60,17 @@ def comparison_choices(laps, by_number):
     return sorted(choices, key=lambda lap: (lap["lap_duration"], lap["driver_number"]))
 
 
-async def get_overview(source, session, stale):
+def starting_weather(rows, session):
+    start = timestamp(session["date_start"])
+    return min(rows, key=lambda row: abs(timestamp(row["date"]) - start), default=None)
+
+
+async def get_session_weather(source, session, stale):
+    rows, weather_stale = await source.get("weather", session_key=session["session_key"])
+    return dict(weather=starting_weather(rows, session), stale=stale or weather_stale)
+
+
+async def get_overview(source, session, stale, *, include_weather=True):
     warnings = []
 
     async def optional(label, endpoint, **filters):
@@ -74,13 +84,15 @@ async def get_overview(source, session, stale):
             return []
 
     key = session["session_key"]
-    meetings, drivers, results, laps, weather = await asyncio.gather(
+    requests = [
         optional("Circuit details", "meetings", meeting_key=session["meeting_key"]),
         optional("Driver details", "drivers", session_key=key),
         optional("Classification", "session_result", session_key=key),
         optional("Lap timing", "laps", session_key=key),
-        optional("Weather", "weather", session_key=key),
-    )
+    ]
+    if include_weather:
+        requests.append(optional("Weather", "weather", session_key=key))
+    meetings, drivers, results, laps, *weather = await asyncio.gather(*requests)
     by_number = {row["driver_number"]: row for row in drivers}
     classification = [
         dict(row, driver=by_number.get(row["driver_number"]))
@@ -88,13 +100,12 @@ async def get_overview(source, session, stale):
     ]
     best = fastest(laps)
     analysis_numbers = sorted({row["driver_number"] for row in laps if row.get("driver_number") and row.get("lap_number")})
-    start = timestamp(session["date_start"])
     return dict(
         session=session, meeting=next(iter(meetings), None), classification=classification,
         fastest_lap=dict(best, driver=by_number.get(best["driver_number"])) if best else None,
         comparison_laps=comparison_choices(laps, by_number),
         lap_analysis_drivers=[dict(driver_number=number, driver=by_number.get(number)) for number in analysis_numbers],
-        weather=min(weather, key=lambda row: abs(timestamp(row["date"]) - start), default=None),
+        weather=starting_weather(weather[0], session) if weather else None,
         driver_count=len(by_number.keys() | {row["driver_number"] for row in results}) or None,
         recorded_laps=len(laps) or None, warnings=sorted(warnings), stale=stale,
     )

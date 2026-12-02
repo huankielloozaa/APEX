@@ -11,7 +11,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Select a season from 2023 onward, a Grand Prix, and a completed session.
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
-- Open **Race Replay** in a completed race or sprint to watch car locations animate on the track when GPS data is available. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate. Change the playback speed to 6×, 12×, or 24× from the replay controls.
+- Open **Race Replay** in a completed race or sprint to watch car locations animate on a map that adapts to narrow and high-density screens. While playing, APEX fetches the next lap's GPS samples in the background. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate. Change the playback speed to 6×, 12×, or 24× from the replay controls.
 - Race Replay shows the availability reported by Race Control for **DRS** through 2025 and **Overtake** from 2026. Individual DRS zone messages appear below the timeline. The 2026 Qatar map also offers approximate FIA markers for normal-grip Straight Mode and the Overtake detection and activation lines.
 - Open **Championship** to view the standings after a selected Grand Prix. Use the numbered round cards or select a Grand Prix on the chart to update the standings. The crown marks the officially confirmed title round and the champion from that round onward.
 - In **Championship**, compare total points or the gap to each round's leader for up to three drivers or constructors. Each comparison card shows the points total and the change since the previous Grand Prix. Drivers already in the standings who missed the selected race can still be identified using earlier race or sprint records from the same season.
@@ -88,6 +88,8 @@ The `drs_state` field uses `0` for off, `1` for eligible once in the activation 
 ## Architecture and tests
 
 FastAPI serves the dashboard and exposes the REST API. The backend uses HTTPX to fetch data from OpenF1 and caches responses in SQLite. The frontend uses HTML, CSS, JavaScript, and Chart.js.
+
+The dashboard loads classification and lap timing before fetching weather and the circuit trace. FastAPI compresses eligible responses when the client accepts GZip. Set `APEX_WARM_CACHE=1` to prefetch the latest completed Grand Prix overview in the background when the server starts. Keep this setting off if you prefer to wait for the first visit before using the OpenF1 quota.
 
 The local cache is stored at `data/openf1.sqlite3`. Set `APEX_CACHE_PATH` to use a different file. For known sessions, APEX refreshes responses after 20 minutes during the first two days after the session ends. The first request after those two days refreshes any response saved before that point. The refreshed response then has a seven-day lifetime. The 30 most recently used responses also stay in memory. APEX waits for an OpenF1 rate-limit slot if it falls within the eight-second wait budget. It can serve an expired cached response with a stale indication if refresh fails.
 

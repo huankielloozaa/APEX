@@ -478,15 +478,29 @@ async function loadCircuit(key, signal, event) {
   }
 }
 
+async function loadWeather(key, signal) {
+  write("weather-time", "Loading track conditions…");
+  try {
+    const data = await request("/sessions/" + key + "/weather", signal);
+    if (signal.aborted) return;
+    weather(data.weather);
+    if (data.weather && data.stale) {
+      get("weather-time").append(" · Cached");
+    }
+  } catch {
+    if (!signal.aborted) write("weather-time", "Track conditions could not be loaded.");
+  }
+}
+
 async function loadSession() {
   const key = session.value;
   if (!key) return;
   const signal = start();
   button.disabled = true;
   reset("Loading session…");
-  status("Loading classification, timing and weather…");
+  status("Loading classification and timing…");
   try {
-    const data = await request("/sessions/" + key + "/overview", signal);
+    const data = await request("/sessions/" + key + "/overview?include_weather=false", signal);
     if (signal.aborted) return;
     const event = data.meeting ?? events.find((item) => String(item.meeting_key) === meeting.value);
     metrics(data.session, data.fastest_lap, data.driver_count, data.recorded_laps);
@@ -494,7 +508,6 @@ async function loadSession() {
     write("empty", "Final classification is unavailable for this session.");
     write("context", [event?.meeting_name, data.session.session_name].filter(Boolean).join(" · "));
     write("location", event ? event.circuit_short_name + " · " + event.country_name : "Circuit unavailable");
-    weather(data.weather);
     const analysisDrivers = data.lap_analysis_drivers ?? [];
     loadTelemetry = prepareTelemetry(data.session.session_key, analysisDrivers, data.fastest_lap, {
       request, options, lapTime,
@@ -515,7 +528,8 @@ async function loadSession() {
     status(messages.join(" "), messages.length ? loadSession : null);
     sessionLoaded = true;
     openSessionView();
-    await loadCircuit(key, signal, event);
+    void loadWeather(key, signal);
+    void loadCircuit(key, signal, event);
   } catch (error) {
     if (!signal.aborted) {
       reset("Session data unavailable.");

@@ -3,7 +3,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 
 from backend.services.championship import get_championship, get_points_progression
-from backend.services.overview import catalogue, completed, get_circuit, get_driver_laps, get_overview, timestamp
+from backend.services.overview import (
+    catalogue, completed, get_circuit, get_driver_laps, get_overview, get_session_weather, timestamp,
+)
 from backend.services.replay import RACE_NAMES, get_race_replay, get_replay_locations
 from backend.services.telemetry import get_lap_speed
 from backend.services.tyres import get_tyre_strategy
@@ -61,11 +63,18 @@ SessionYear = Annotated[int, Depends(get_session_year)]
 
 
 @router.get("/sessions/{key}/overview")
-async def overview(request: Request, completed_session: CompletedSession):
-    """Return classification, fastest lap and starting conditions."""
+async def overview(request: Request, completed_session: CompletedSession, include_weather: bool = True):
+    """Return classification, fastest lap and optional starting conditions."""
     source = request.app.state.source
     session, stale = completed_session
-    return await get_overview(source, session, stale)
+    return await get_overview(source, session, stale, include_weather=include_weather)
+
+
+@router.get("/sessions/{key}/weather")
+async def weather(request: Request, completed_session: CompletedSession):
+    """Return track conditions near the scheduled session start."""
+    session, stale = completed_session
+    return await get_session_weather(request.app.state.source, session, stale)
 
 
 @router.get("/sessions/{key}/circuit")

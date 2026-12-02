@@ -38,6 +38,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
   let defaultMode = settings.values.replayView;
   let mode = defaultMode;
   let snapshot;
+  let tower;
   const replayMap = createReplayMap({
     request,
     playbackSpeed: () => settings.values.replaySpeed,
@@ -115,7 +116,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
     get("replay-lap").textContent = frame.lap_number;
     get("replay-change-heading").textContent = previousFrame ? "Δ VS L" + previousFrame.lap_number : "CHANGE";
     renderSnapshot(frame);
-    if (mode === "map" && loadMap) replayMap.open(session, frame.lap_number);
+    if (mode === "map" && loadMap) replayMap.open(session, frame.lap_number, frames[index + 1]?.lap_number);
     else chart?.draw();
   }
 
@@ -123,8 +124,14 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
     snapshot = frame;
     availability.show(frame.date);
     const previousFrame = frames[frameIndex - 1];
-    const previousPositions = new Map(previousFrame?.positions.map((entry) => [entry.driver_number, entry.position]));
     get("replay-clock").textContent = "≈ " + clock.format(new Date(frame.date)) + " UTC";
+    if (tower && tower.previousFrame === previousFrame && tower.follow === follow.value &&
+        tower.positions.length === frame.positions.length && frame.positions.every((entry, index) => {
+          const previous = tower.positions[index];
+          return entry.driver_number === previous.driver_number && entry.position === previous.position;
+        })) return;
+    tower = { previousFrame, follow: follow.value, positions: frame.positions };
+    const previousPositions = new Map(previousFrame?.positions.map((entry) => [entry.driver_number, entry.position]));
     updateSummary(frame, previousPositions);
     get("replay-order").replaceChildren(...frame.positions.map((entry) => {
       const row = document.createElement("tr");
@@ -397,6 +404,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       frames = [];
       frameIndex = 0;
       snapshot = undefined;
+      tower = undefined;
       defaultMode = settings.values.replayView;
       updateModeControls(defaultMode);
       result.hidden = true;
@@ -409,7 +417,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       speed.value = String(settings.values.replaySpeed);
       if (playing && mode === "history") startHistoryTimer();
     },
-    redrawMap: replayMap.draw,
+    redrawMap: replayMap.redraw,
     open,
     pause,
   };

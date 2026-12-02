@@ -18,3 +18,14 @@ def test_dashboard_pins_chart_js_with_subresource_integrity(client):
     assert 'src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"' in html
     assert 'integrity="sha384-b0GXujLkk9eYYSmcSfoyZbfyElGAQnDyY0skCHSG6w3JgTMFnz11ggrTAr7seu9f"' in html
     assert 'crossorigin="anonymous"' in html
+
+
+def test_large_frontend_and_api_responses_support_gzip(client):
+    api, _, _ = client
+    for path in ("/static/app.js", "/api/v1/sessions/42/overview"):
+        plain = api.get(path, headers={"Accept-Encoding": "identity"})
+        compressed = api.get(path, headers={"Accept-Encoding": "gzip"})
+        assert compressed.headers["Content-Encoding"] == "gzip"
+        assert "accept-encoding" in compressed.headers["Vary"].lower()
+        assert int(compressed.headers["Content-Length"]) < len(plain.content)
+        assert compressed.content == plain.content
