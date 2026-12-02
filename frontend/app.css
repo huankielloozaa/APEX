@@ -57,8 +57,16 @@ a { color: inherit; text-decoration: none; }
 button, select { font: inherit; }
 :focus-visible { outline: 2px solid #2997ff; outline-offset: 3px; }
 .app-header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 93%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(18px); }
-.brand { display: inline-flex; gap: 7px; align-items: center; font-size: 20px; font-weight: 750; letter-spacing: .11em; }
-.mark { color: #ff585e; font-size: 16px; }
+.brand { position: relative; display: block; flex: none; }
+.brand img { display: block; width: 136px; height: 30px; object-fit: cover; }
+:root[data-theme="light"] .brand img { opacity: 0; }
+:root[data-theme="light"] .brand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #d5232d 33%, #1d1d1f 33%);
+  mask: url("apex-logo.png") center / cover no-repeat;
+}
 small { display: block; font: 11px var(--ui); color: var(--muted); letter-spacing: .035em; }
 .app-header nav { display: flex; gap: 4px; padding: 4px var(--gutter) 8px; max-width: 1540px; margin-inline: auto; overflow-x: auto; scrollbar-width: thin; }
 .app-header nav button { flex: none; padding: 7px 13px; min-height: 36px; white-space: nowrap; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted); font-size: 14px; }
@@ -69,7 +77,6 @@ small { display: block; font: 11px var(--ui); color: var(--muted); letter-spacin
 .app-header nav button:focus-visible { outline-offset: -2px; }
 .topbar, .end { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); }
 .topbar { max-width: 1540px; margin-inline: auto; padding: 9px var(--gutter); min-height: 48px; }
-.topbar .brand { color: var(--ink); }
 .topbar-actions { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .topbar .nav-toggle { display: none; }
 .theme-toggle { white-space: nowrap; font-size: 13px; }
@@ -220,6 +227,24 @@ select { display: block; width: 100%; margin-top: 6px; height: 42px; padding: 0 
 .championship-progression-plot canvas { cursor: crosshair; }
 #replay-panel { display: grid; gap: 12px; margin-top: 16px; }
 #replay-result { display: grid; gap: 12px; }
+.replay-availability header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding-block: 12px 8px; }
+.replay-availability p { margin: 6px 20px 11px; color: var(--muted); font-size: 12px; }
+.replay-availability-timeline { position: relative; margin-inline: 20px; }
+.replay-availability-bar { display: flex; overflow: hidden; min-height: 7px; background: var(--border); border-radius: 999px; }
+.replay-availability-state { padding: 2px 8px; border-radius: 999px; background: var(--recessed); color: var(--muted); font-size: 12px; }
+.replay-availability-state[data-state="enabled"] { color: var(--gain); }
+.replay-availability-state[data-state="disabled"] { color: var(--loss); }
+.replay-availability-segment[data-state="enabled"] { background: var(--gain); }
+.replay-availability-segment[data-state="disabled"] { background: var(--loss); }
+#replay-availability-cursor { position: absolute; top: -3px; bottom: -3px; width: 3px; background: var(--ink); border: 1px solid var(--panel); transform: translateX(-50%); pointer-events: none; }
+.replay-availability-zones { margin: 0 20px 11px; color: var(--muted); font-size: 12px; }
+.replay-availability-zones summary { width: fit-content; color: var(--link); cursor: pointer; }
+.replay-availability-zones ul { max-height: 135px; overflow: auto; margin: 6px 0 0; padding-left: 20px; }
+.replay-availability-zones li { padding-block: 2px; }
+.replay-fia { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding: 10px 16px 0; color: var(--muted); font-size: 12px; }
+.replay-fia label { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-size: 12px; }
+.replay-fia input { accent-color: var(--accent); }
+.replay-fia a { color: var(--link); }
 .replay-summary, .replay-controls { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 14px 18px; }
 .replay-summary { align-items: center; }
 .replay-controls { align-items: center; border-top: 1px solid var(--border); background: var(--recessed); border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
@@ -394,6 +419,7 @@ dd { margin: 4px 0 0; font: 700 16px var(--mono); }
   .topbar-actions { gap: 8px; }
 }
 @media (max-width: 720px) {
+  .brand img { width: 94px; height: 23px; }
   .app-header nav button { min-height: 42px; }
   .filters { padding: 14px; }
   .metrics { gap: 10px; }
@@ -414,6 +440,9 @@ dd { margin: 4px 0 0; font: 700 16px var(--mono); }
   .trace-wide .plot { height: 180px; }
 }
 @media (max-width: 360px) {
-  .topbar-actions { gap: 8px; }
-  .topbar .nav-toggle { min-width: 0; max-width: 138px; text-align: left; }
+  .topbar { gap: 8px; padding-inline: 10px; }
+  .topbar-actions { gap: 6px; }
+  .brand img { width: 84px; height: 22px; }
+  .topbar .theme-toggle { padding-inline: 8px; }
+  .topbar .nav-toggle { min-width: 0; max-width: 138px; overflow-wrap: anywhere; text-align: left; }
 }

@@ -22,7 +22,7 @@ def create_app(cache_path=None, transport=None):
             app.state.source = OpenF1(http, Cache(path))
             yield
 
-    app = FastAPI(title="APEX", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="APEX", version="1.0.0", lifespan=lifespan)
     app.include_router(router)
     app.mount("/static", StaticFiles(directory=ROOT / "frontend"), name="static")
 

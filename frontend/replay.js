@@ -1,5 +1,6 @@
 import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
-import { createReplayMap } from "./replay-map.js?v=3";
+import { createReplayMap } from "./replay-map.js?v=4";
+import { createAvailabilityTimeline } from "./availability-timeline.js?v=1";
 
 const get = (id) => document.getElementById(id);
 const clock = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "UTC" });
@@ -23,6 +24,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
   const mapMode = get("replay-mode-map");
   const historyMode = get("replay-mode-history");
   const speed = get("replay-speed");
+  const availability = createAvailabilityTimeline();
   let session;
   let pending;
   let loaded = false;
@@ -119,6 +121,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
 
   function renderSnapshot(frame) {
     snapshot = frame;
+    availability.show(frame.date);
     const previousFrame = frames[frameIndex - 1];
     const previousPositions = new Map(previousFrame?.positions.map((entry) => [entry.driver_number, entry.position]));
     get("replay-clock").textContent = "≈ " + clock.format(new Date(frame.date)) + " UTC";
@@ -282,6 +285,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       get("replay-first-lap").textContent = "LAP " + frames[0].lap_number;
       get("replay-last-lap").textContent = "LAP " + frames.at(-1).lap_number;
       result.hidden = false;
+      availability.prepare(data.overtake ?? data.drs, frames.at(-1).date, data.overtake ? "Overtake" : "DRS");
       pause();
       showFrame(0);
       if (mode === "history") drawHistory();
@@ -386,6 +390,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       chart?.destroy();
       chart = undefined;
       replayMap.reset();
+      availability.prepare(null);
       loaded = false;
       session = key;
       drivers = new Map(entries.map((entry) => [entry.driver_number, entry]));
@@ -398,7 +403,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       showStatus();
     },
     setCircuit(key, points) {
-      if (String(session) === String(key)) replayMap.setCircuit(points);
+      if (String(session) === String(key)) replayMap.setCircuit(points, key);
     },
     updateSpeed() {
       speed.value = String(settings.values.replaySpeed);

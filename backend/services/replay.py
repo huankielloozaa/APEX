@@ -1,7 +1,9 @@
 import asyncio
+import re
 from datetime import timedelta
 from math import isfinite
 
+from backend.services.openf1 import SourceError
 from backend.services.overview import positive_duration, timestamp
 
 
@@ -40,10 +42,51 @@ def position_events(position_rows):
     return events
 
 
-async def get_race_replay(source, key, stale):
-    (laps, laps_stale), (position_rows, positions_stale) = await asyncio.gather(
+async def system_availability(source, key, system):
+    states = {f"{system} ENABLED": True, f"{system} DISABLED": False}
+    try:
+        rows, stale = await source.get("race_control", session_key=key)
+    except SourceError:
+        return {"events": [], "unavailable": True, "stale": False}
+
+    events = []
+    zones = []
+    for row in rows:
+        message = str(row.get("message", "")).strip().upper()
+        zone = re.fullmatch(r"DRS (ENABLED|DISABLED) IN ZONE ([1-9]\d*)", message) if system == "DRS" else None
+        provided_date = row.get("date")
+        if ((message not in states and zone is None) or not isinstance(provided_date, str) or row.get("driver_number") is not None
+                or row.get("sector") is not None or row.get("scope") not in (None, "Track")):
+            continue
+        try:
+            date = timestamp(provided_date)
+        except ValueError:
+            continue
+        if date.tzinfo is None:
+            continue
+        if message in states:
+            events.append((date, states[message]))
+        elif zone:
+            zones.append((date, zone[1] == "ENABLED", int(zone[2])))
+    events.sort(key=lambda event: event[0])
+    result = {
+        "events": [{"date": date.isoformat(), "enabled": enabled} for date, enabled in events],
+        "unavailable": False,
+        "stale": stale,
+    }
+    if zones:
+        result["zones"] = [
+            {"date": date.isoformat(), "enabled": enabled, "zone": zone}
+            for date, enabled, zone in sorted(zones, key=lambda event: event[0])
+        ]
+    return result
+
+
+async def get_race_replay(source, key, stale, *, session_start, system):
+    (laps, laps_stale), (position_rows, positions_stale), availability = await asyncio.gather(
         source.get("laps", session_key=key),
         source.get("position", session_key=key),
+        system_availability(source, key, system),
     )
     events = position_events(position_rows)
     frames = []
@@ -67,7 +110,11 @@ async def get_race_replay(source, key, stale):
                     for driver, position in sorted(positions.items(), key=lambda pair: (pair[1], pair[0]))
                 ],
             })
-    return {"frames": frames, "stale": stale or laps_stale or positions_stale}
+    return {
+        "frames": frames,
+        "stale": stale or laps_stale or positions_stale,
+        system.lower(): {"start": session_start, **availability},
+    }
 
 
 def lap_window(laps, lap_number):

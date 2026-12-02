@@ -14,6 +14,7 @@ DATA = {
     "meetings": [{"meeting_key": 7, "meeting_name": "Test GP", "date_start": SESSION["date_start"]}],
     "drivers": [{"driver_number": 44, "name_acronym": "TST"}],
     "session_result": [{"driver_number": 44, "position": 1}],
+    "race_control": [],
     "championship_drivers": [
         {"driver_number": 16, "position_current": 2, "points_current": 92, "points_start": 84},
         {"driver_number": 44, "position_current": 1, "points_current": 99.5, "points_start": 75.5},
@@ -92,9 +93,10 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=26", "/static/app.js?v=31", "/static/telemetry.js?v=8",
+    for path in ("/", "/static/app.css?v=29", "/static/app.js?v=33", "/static/telemetry.js?v=8",
                  "/static/comparison.js?v=5", "/static/lap-analysis.js?v=7", "/static/tyre-strategy.js?v=3",
-                 "/static/replay.js?v=5", "/static/replay-map.js?v=3", "/static/championship.js?v=7",
+                 "/static/replay.js?v=7", "/static/replay-map.js?v=4", "/static/championship.js?v=7",
+                 "/static/availability-timeline.js?v=1", "/static/replay-fia-markers.js?v=1", "/static/apex-logo.png",
                  "/static/championship-progression.js?v=3", "/static/settings.js?v=2", "/static/theme.js?v=1"):
         response = api.get(path)
         assert response.status_code == 200
@@ -334,7 +336,9 @@ def test_race_replay_uses_only_positions_recorded_by_each_lap_boundary(client, m
     ])
     response = api.get("/api/v1/sessions/42/replay")
     assert response.status_code == 200
-    assert response.json() == {"stale": False, "frames": [
+    assert response.json() == {"stale": False, "drs": {
+        "start": SESSION["date_start"], "events": [], "unavailable": False, "stale": False,
+    }, "frames": [
         {"lap_number": 1, "date": "2024-06-02T13:01:20+00:00", "positions": [
             {"driver_number": 44, "position": 1},
             {"driver_number": 16, "position": 2},
@@ -351,6 +355,67 @@ def test_race_replay_rejects_non_race_sessions(client, monkeypatch):
     monkeypatch.setitem(DATA, "sessions", [dict(SESSION, session_name="Sprint Qualifying")])
     assert api.get("/api/v1/sessions/42/replay").status_code == 422
     assert all(not call.url.path.endswith("/position") for call in calls)
+
+
+def test_2026_replay_includes_chronological_session_overtake_states(client, monkeypatch):
+    api, _, _ = client
+    monkeypatch.setitem(DATA, "sessions", [dict(SESSION, year=2026)])
+    monkeypatch.setitem(DATA, "position", [
+        {"driver_number": 44, "position": 1, "date": SESSION["date_start"]},
+    ])
+    monkeypatch.setitem(DATA, "race_control", [
+        {"date": "2024-06-02T13:02:00Z", "message": "OVERTAKE ENABLED"},
+        {"date": "2024-06-02T12:58:00Z", "message": "OVERTAKE DISABLED"},
+        {"date": "2024-06-02T13:01:00Z", "message": "OVERTAKE ENABLED", "driver_number": 44},
+        {"date": "2024-06-02T13:01:10Z", "message": "OVERTAKE ENABLED", "scope": "Sector", "sector": 2},
+        {"date": "invalid", "message": "OVERTAKE ENABLED"},
+    ])
+    result = api.get("/api/v1/sessions/42/replay")
+    assert result.status_code == 200
+    assert result.json()["frames"]
+    assert result.json()["overtake"] == {
+        "start": SESSION["date_start"], "unavailable": False, "stale": False,
+        "events": [
+            {"date": "2024-06-02T12:58:00+00:00", "enabled": False},
+            {"date": "2024-06-02T13:02:00+00:00", "enabled": True},
+        ],
+    }
+
+
+def test_historical_replay_keeps_zone_drs_messages_out_of_global_timeline(client, monkeypatch):
+    api, _, _ = client
+    monkeypatch.setitem(DATA, "position", [
+        {"driver_number": 44, "position": 1, "date": SESSION["date_start"]},
+    ])
+    monkeypatch.setitem(DATA, "race_control", [
+        {"date": "2024-06-02T13:02:00Z", "message": "DRS ENABLED IN ZONE 3"},
+        {"date": "2024-06-02T13:00:00Z", "message": "DRS ENABLED"},
+        {"date": "2024-06-02T13:01:00Z", "message": "DRS DISABLED IN ZONE 3"},
+        {"date": "2024-06-02T13:01:15Z", "message": "OVERTAKE DISABLED"},
+    ])
+    result = api.get("/api/v1/sessions/42/replay")
+    assert result.status_code == 200
+    replay = result.json()
+    assert "overtake" not in replay
+    assert replay["drs"]["events"] == [{"date": "2024-06-02T13:00:00+00:00", "enabled": True}]
+    assert replay["drs"]["zones"] == [
+        {"date": "2024-06-02T13:01:00+00:00", "enabled": False, "zone": 3},
+        {"date": "2024-06-02T13:02:00+00:00", "enabled": True, "zone": 3},
+    ]
+
+
+def test_2026_replay_keeps_positions_if_race_control_fails(client, monkeypatch):
+    api, failures, _ = client
+    monkeypatch.setitem(DATA, "sessions", [dict(SESSION, year=2026)])
+    monkeypatch.setitem(DATA, "position", [
+        {"driver_number": 44, "position": 1, "date": SESSION["date_start"]},
+    ])
+    failures["race_control"] = 502
+    result = api.get("/api/v1/sessions/42/replay")
+    assert result.status_code == 200
+    assert result.json()["frames"]
+    assert result.json()["overtake"]["unavailable"] is True
+    assert result.json()["overtake"]["events"] == []
 
 
 def test_replay_map_groups_samples_and_keeps_lap_timing_and_position_changes(client, monkeypatch):

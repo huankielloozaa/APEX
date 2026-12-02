@@ -1,6 +1,10 @@
-# APEX — Formula 1 Telemetry & Race Analytics
+# APEX 1.0 — Formula 1 Telemetry & Race Analytics
+
+<img src="frontend/apex-logo.png" alt="APEX logo" width="230">
 
 APEX is an independent educational project for exploring historical Formula 1 sessions using real OpenF1 data. It is not affiliated with Formula 1, the FIA, or Formula One Management.
+
+**1.0 is the first official release of APEX.** It brings together lap telemetry, driver comparison, tyre strategy, GPS race replay, and championship history in a single dashboard. Race Replay includes DRS and Overtake availability reported by Race Control, plus FIA circuit markers for Qatar 2026.
 
 ## Features
 
@@ -8,6 +12,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
 - Open **Race Replay** in a completed race or sprint to watch car locations animate on the track when GPS data is available. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate. Change the playback speed to 6×, 12×, or 24× from the replay controls.
+- Race Replay shows the availability reported by Race Control for **DRS** through 2025 and **Overtake** from 2026. Individual DRS zone messages appear below the timeline. The 2026 Qatar map also offers approximate FIA markers for normal-grip Straight Mode and the Overtake detection and activation lines.
 - Open **Championship** to view the standings after a selected Grand Prix. Use the numbered round cards or select a Grand Prix on the chart to update the standings. The crown marks the officially confirmed title round and the champion from that round onward.
 - In **Championship**, compare total points or the gap to each round's leader for up to three drivers or constructors. Each comparison card shows the points total and the change since the previous Grand Prix. Drivers already in the standings who missed the selected race can still be identified using earlier race or sprint records from the same season.
 - Open **Driver Comparison** to overlay the speed of two drivers on timed laps with a recorded start. Pick laps separately or select a lap number available for both drivers. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
@@ -25,6 +30,10 @@ APEX is an independent educational project for exploring historical Formula 1 se
 ### Light mode · Lap Telemetry
 
 ![Light mode Telemetry with driver and lap selectors and the speed chart for the 2023 Singapore Grand Prix](docs/telemetry-light.png)
+
+### Race Replay · Qatar 2026
+
+![Race Replay with the session-wide Overtake timeline, FIA circuit markers, and timing tower for the 2026 Qatar Grand Prix](docs/race-replay-qatar.png)
 
 ## Quick start
 
@@ -54,7 +63,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn backend.main:app --port 3000 --reload
 ```
 
-Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http://127.0.0.1:3000/docs). The dashboard opens the latest completed Grand Prix of the current season, or the latest completed race from an earlier season if the current one has none. To reproduce the screenshots, load **2023 → Singapore Grand Prix → Race**. Loading another session keeps the active tab open and refreshes its data.
+Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http://127.0.0.1:3000/docs). The dashboard opens the latest completed Grand Prix of the current season, or the latest completed race from an earlier season if the current one has none. Load **2023 → Singapore Grand Prix → Race** for the Overview and Telemetry examples or **2026 → Qatar Grand Prix → Race** for the Race Replay example. Loading another session keeps the active tab open and refreshes its data.
 
 ## API
 
@@ -65,7 +74,7 @@ Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http:/
 | GET | `/api/v1/sessions/{key}/circuit` | Ordered XY samples for the circuit trace |
 | GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps` | Recorded lap and sector durations, including missing timing values |
 | GET | `/api/v1/sessions/{key}/tyres` | Recorded tyre stints and laps with pit visits |
-| GET | `/api/v1/sessions/{key}/replay` | Recorded positions at approximate lap boundaries |
+| GET | `/api/v1/sessions/{key}/replay` | Recorded positions at approximate lap boundaries, with Race Control availability for DRS through 2025 or Overtake from 2026 |
 | GET | `/api/v1/sessions/{key}/replay/laps/{lap_number}/locations` | Recorded car coordinates and position changes for one replay lap window |
 | GET | `/api/v1/sessions/{key}/championship` | Post-race standings and points gaps for drivers and constructors |
 | GET | `/api/v1/seasons/{year}/championship/{kind}/progression` | Cumulative points and the leader's total after each completed Grand Prix |
@@ -94,7 +103,12 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 
 ## Roadmap
 
-1. Investigate verified 2026 Active Aero and Overtake Mode telemetry sources. Add charts if actual state data becomes available.
+1. Add clickable Race Replay events for Safety Car, VSC, red flags, and pit visits.
+2. Add shareable links that restore a specific session and analysis.
+3. Connect replay events with Telemetry, Lap Analysis, and Tyre Strategy.
+4. Verify the complete workflow on desktop and mobile, then refresh the documentation.
+
+See the [step-by-step roadmap](ROADMAP.md) for milestones and completion criteria. Per-driver Active Aero and Overtake charts depend on a [verified telemetry source](PROGRESS.md#active-aero-i-overtake-mode).
 
 ## Data and licence
 

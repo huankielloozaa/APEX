@@ -1,5 +1,9 @@
 # APEX — postępy
 
+**APEX 1.0 to pierwsza oficjalna wersja projektu.** Obejmuje wszystkie główne widoki, w tym powtórki GPS, dostępność DRS i Overtake w Race Replay, telemetrię wybranego okrążenia i klasyfikację mistrzostw.
+
+Kolejność prac i kryteria ukończenia są w [roadmapie APEX](ROADMAP.md).
+
 ## Co już działa
 
 APEX otwiera ostatni ukończony wyścig bieżącego sezonu, a przed pierwszym GP wybiera ostatni wyścig z wcześniejszego sezonu. Można wybrać dowolny dostępny sezon, Grand Prix i sesję. Załadowanie sesji zachowuje otwartą zakładkę. Dane pochodzą z OpenF1 i są zapisywane w lokalnej pamięci podręcznej SQLite.
@@ -40,6 +44,8 @@ Wykres historii pozycji i tabela przesuwają się razem z odtwarzaniem. Podsumow
 
 Mapa odtwarza rzeczywiste próbki pozycji samochodów, gdy są dostępne, z prędkością 6×, 12× lub 24×. Pozycje między bliskimi próbkami są interpolowane. Długie przerwy nie tworzą wymyślonych trajektorii. Można przewijać czas wewnątrz okrążenia lub wrócić do widoku Position history. Prędkość można zmienić podczas odtwarzania.
 
+Do sezonu 2025 Race Replay pokazuje zgłoszoną dostępność DRS dla całej sesji. Komunikaty dla pojedynczych stref są dostępne w rozwijanej liście. [Przykładowe komunikaty Race Control z Singapuru 2023](https://api.openf1.org/v1/race_control?session_key=9165)
+
 ## Klasyfikacja mistrzostw
 
 Championship pokazuje klasyfikację kierowców i konstruktorów po wybranym Grand Prix. Pasek rund pokazuje numer i nazwę każdego GP. Punkty i kolejność pochodzą z gotowej klasyfikacji OpenF1. Różnica do lidera jest liczona z tych sum. Gdy w składzie wybranego wyścigu brakuje kierowcy z klasyfikacji, jego dane mogą pochodzić z ostatniego wcześniejszego wyścigu lub sprintu tego sezonu.
@@ -52,6 +58,12 @@ Wykres porównuje sumę punktów lub stratę do lidera dla maksymalnie trzech ki
 
 Settings zapisuje w przeglądarce motyw, jednostkę prędkości dla Telemetry i Driver Comparison oraz prędkość i domyślny widok Race Replay. Motyw można zmienić również w górnym pasku. Reset to defaults przywraca ciemny motyw, km/h, 12× i mapę toru.
 
-## Co dalej
+## Active Aero i Overtake Mode
 
-- Active Aero i Overtake Mode — sprawdzić, czy pojawią się wiarygodne dane z rzeczywistymi stanami, i wtedy rozważyć dodanie wykresów.
+2 grudnia 2026 sprawdziłem surowe próbki OpenF1 z GP Australii (sesja `11234`, kierowca `#3`, okrążenie 43, 313 próbek) i GP Kataru (sesja `11428`, kierowca `#12`, okrążenie 37, 316 próbek). W obu zestawach pole `drs` miało wartość `null` we wszystkich próbkach. Nie było pól ze stanem Active Aero ani Overtake Mode. [Dokumentacja OpenF1 Car Data](https://openf1.org/docs/#car-data)
+
+W obu sesjach Race Control publikowało `OVERTAKE ENABLED` i `OVERTAKE DISABLED` jako komunikaty o dostępności systemu. Użycie trybu przez konkretnego kierowcę pozostaje nieznane. Opiekunowie OpenF1 i FastF1 opisali tę lukę w publicznych danych. [OpenF1](https://github.com/br-g/openf1/discussions/317) · [FastF1](https://github.com/theOehrly/Fast-F1/discussions/861) · [FIA](https://www.fia.com/news/f1s-new-era-everything-you-need-know-about-how-fia-making-formula-1-more-competitive-more)
+
+Race Replay pokazuje oś dostępności Overtake we wspólnej skali czasu sesji. Na mapie Kataru 2026 można przełączać przybliżone oznaczenia punktów Straight Mode dla normalnej przyczepności oraz linii detekcji i aktywacji Overtake. [Mapa FIA](https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2)
+
+Wykresy pozostają w planie do czasu publikacji stanów konkretnego kierowcy z sygnaturami czasowymi.

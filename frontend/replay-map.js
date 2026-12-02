@@ -1,4 +1,5 @@
 import { tone } from "./theme.js?v=1";
+import { fiaMarkers } from "./replay-fia-markers.js?v=1";
 const get = (id) => document.getElementById(id);
 
 function locationAt(track, time) {
@@ -47,8 +48,12 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
   const seek = get("replay-map-seek");
   const status = get("replay-map-status");
   const retry = get("replay-map-retry");
+  const fiaPanel = get("replay-fia");
+  const fiaToggle = get("replay-fia-toggle");
+  const fiaSource = get("replay-fia-source");
   const cache = new Map();
   let circuit = [];
+  let fia;
   let project;
   let pending;
   let data;
@@ -92,6 +97,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
         context.strokeStyle = colour;
         context.stroke();
       }
+      if (fia && fiaToggle.checked) drawFiaMarkers();
     }
 
     const follow = followedNumber();
@@ -125,6 +131,35 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
       context.fillStyle = colour;
       context.fillText(label, labelX + 6, labelY + 15);
     }
+  }
+
+  function drawFiaMarkers() {
+    context.save();
+    context.font = "700 14px system-ui";
+    context.textBaseline = "middle";
+    context.lineWidth = 1.5;
+    for (const { label, point, offset: [dx, dy], overtake } of fia.markers) {
+      const [x, y] = project(point);
+      const colour = overtake ? tone("#ffce78", "#805100") : tone("#68ceff", "#00699d");
+      const width = context.measureText(label).width + 12;
+      const left = x + dx - (dx < 0 ? width : 0);
+      const top = y + dy - 10;
+      context.strokeStyle = colour;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(x + dx, y + dy);
+      context.stroke();
+      context.fillStyle = colour;
+      context.beginPath();
+      context.arc(x, y, 3.5, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = tone("#141416", "#fff");
+      context.fillRect(left, top, width, 20);
+      context.strokeRect(left, top, width, 20);
+      context.fillStyle = colour;
+      context.fillText(label, left + 6, y + dy);
+    }
+    context.restore();
   }
 
   function dot(x, y, radius, colour) {
@@ -230,6 +265,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
     pauseReplay();
     paint(next);
   };
+  fiaToggle.onchange = draw;
 
   function close() {
     clearLap();
@@ -242,8 +278,11 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
     pause,
     ready: () => state === "ready",
     finished: () => data && time >= data.duration_ms,
-    setCircuit(points) {
+    setCircuit(points, sessionKey) {
       circuit = points;
+      fia = points.length ? fiaMarkers(sessionKey) : null;
+      fiaPanel.hidden = !fia;
+      if (fia) fiaSource.href = fia.source;
       updateProjection();
       draw();
     },
@@ -266,6 +305,9 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
     close,
     reset() {
       circuit = [];
+      fia = null;
+      fiaPanel.hidden = true;
+      fiaToggle.checked = true;
       cache.clear();
       close();
     },

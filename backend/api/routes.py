@@ -91,7 +91,10 @@ async def race_replay(key: Key, request: Request):
     session, stale = await require_session(source, key)
     if session.get("session_name") not in RACE_NAMES:
         raise HTTPException(422, "Race Replay is available for races and sprints.")
-    return await get_race_replay(source, key, stale)
+    year = int(session.get("year") or timestamp(session["date_start"]).year)
+    return await get_race_replay(
+        source, key, stale, session_start=session["date_start"], system="OVERTAKE" if year >= 2026 else "DRS",
+    )
 
 
 @router.get("/sessions/{key}/replay/laps/{lap_number}/locations")

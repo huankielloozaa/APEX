@@ -3,7 +3,7 @@ import { prepareTelemetry, resetTelemetry, setTelemetrySpeedUnit } from "./telem
 import { renderComparison, speedByDistance } from "./comparison.js?v=5";
 import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=7";
 import { createTyreStrategy } from "./tyre-strategy.js?v=3";
-import { createRaceReplay } from "./replay.js?v=5";
+import { createRaceReplay } from "./replay.js?v=7";
 import { createChampionship } from "./championship.js?v=7";
 import { createSettings } from "./settings.js?v=2";
 const get = (id) => document.getElementById(id);
