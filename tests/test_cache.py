@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
+from threading import get_ident
 
 import httpx
 import pytest
@@ -58,6 +59,29 @@ def wall_clock(monkeypatch):
 
 async def no_rate_wait():
     pass
+
+
+def test_sqlite_cache_decodes_off_the_event_loop(tmp_path, monkeypatch):
+    database = cache_module.Cache(tmp_path / "cache.sqlite3")
+    database.write("laps?session_key=42", '[{"revision": 1}]')
+    source = openf1.OpenF1(None, database)
+    decode_threads = []
+    loads = openf1.json.loads
+
+    def record_decode_thread(payload):
+        decode_threads.append(get_ident())
+        return loads(payload)
+
+    monkeypatch.setattr(openf1.json, "loads", record_decode_thread)
+
+    async def exercise():
+        expected = ([{"revision": 1}], False)
+        assert await source.get("laps", session_key=42) == expected
+        assert await source.get("laps", session_key=42) == expected
+        assert len(decode_threads) == 1
+        assert decode_threads[0] != get_ident()
+
+    asyncio.run(exercise())
 
 
 def test_recent_session_expires_before_historical_session(tmp_path, wall_clock, monkeypatch):

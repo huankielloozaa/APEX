@@ -79,6 +79,13 @@ class OpenF1:
         if len(self.memory_cache) > MEMORY_CACHE_SIZE:
             self.memory_cache.popitem(last=False)
 
+    def read_cached_response(self, key):
+        stored = self.cache.read(key)
+        if stored is None:
+            return None
+        payload, saved_at = stored
+        return json.loads(payload), saved_at
+
     async def get(self, endpoint, *, ttl=None, window=None, **filters):
         """Return shared, read-only response rows and whether they are stale."""
         query = urlencode(sorted(filters.items()), doseq=True)
@@ -91,9 +98,8 @@ class OpenF1:
             if cached is not None:
                 self.memory_cache.move_to_end(key)
             else:
-                stored = await asyncio.to_thread(self.cache.read, key)
-                if stored is not None:
-                    cached = (json.loads(stored[0]), stored[1])
+                cached = await asyncio.to_thread(self.read_cached_response, key)
+                if cached is not None:
                     self.remember_response(key, cached)
             if cached is not None:
                 rows, saved_at = cached
