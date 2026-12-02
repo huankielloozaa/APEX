@@ -2,6 +2,9 @@ from datetime import datetime, timedelta
 
 from backend.services.overview import timestamp
 
+# https://openf1.org/docs/#car-data
+DRS_STATES = {0: 0, 1: 0, 8: 1, 10: 2, 12: 2, 14: 2}
+
 
 async def get_lap_speed(source, session_key: int, driver_number: int, lap_number: int):
     laps, laps_stale = await source.get(
@@ -39,6 +42,7 @@ async def get_lap_speed(source, session_key: int, driver_number: int, lap_number
             "brake_raw": sample.get("brake"),
             "rpm": sample.get("rpm"),
             "gear": sample.get("n_gear"),
+            "drs_state": DRS_STATES.get(sample.get("drs")),
         })
 
     return {"points": points, "stale": laps_stale or samples_stale}

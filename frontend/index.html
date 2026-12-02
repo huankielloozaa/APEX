@@ -6,7 +6,7 @@
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/static/app.css?v=2">
-  <script type="module" src="/static/app.js?v=2"></script>
+  <script type="module" src="/static/app.js?v=3"></script>
 </head>
 <body>
   <aside>
@@ -62,6 +62,11 @@
           <figure class="card trace">
             <figcaption>Gear</figcaption>
             <div class="plot"><canvas id="gear-chart" role="img" aria-label="Gear by elapsed lap time"></canvas></div>
+          </figure>
+          <figure class="card trace trace-wide">
+            <figcaption>DRS</figcaption>
+            <div class="plot" id="drs-plot"><canvas id="drs-chart" role="img" aria-label="DRS state by elapsed lap time"></canvas></div>
+            <p class="empty" id="drs-empty" hidden>No known DRS states for this lap.</p>
           </figure>
         </div>
       </section>

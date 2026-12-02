@@ -2,12 +2,14 @@ const plots = document.getElementById("telemetry-charts");
 const retry = document.getElementById("telemetry-retry");
 const status = document.getElementById("telemetry-status");
 const charts = [];
+const drsLabels = ["Off", "Eligible", "On"];
 const channels = [
   ["speed-chart", "speed_kmh", "Speed (km/h)", "#ff5555"],
   ["throttle-chart", "throttle_pct", "Throttle (%)", "#55d9a1"],
   ["brake-chart", "brake_raw", "Brake (source value)", "#ffbb55", { stepped: true }],
   ["rpm-chart", "rpm", "Engine speed (RPM)", "#9caaff"],
   ["gear-chart", "gear", "Gear", "#d77dff", { stepped: true, integerTicks: true }],
+  ["drs-chart", "drs_state", "DRS", "#62ccff", { stepped: "before", stateLabels: drsLabels }],
 ];
 let pending;
 
@@ -18,13 +20,19 @@ function clearCharts() {
 
 function highlightSample(index) {
   for (const chart of charts) {
-    const active = index === undefined ? [] : [{ datasetIndex: 0, index }];
+    const active = chart.data.datasets[0].data[index]?.y == null ? [] : [{ datasetIndex: 0, index }];
     chart.setActiveElements(active);
     chart.update("none");
   }
 }
 
-function createTrace(canvasId, points, field, label, colour, { stepped = false, integerTicks = false } = {}) {
+function createTrace(canvasId, points, field, label, colour, options = {}) {
+  const { stepped = false, integerTicks = false, stateLabels } = options;
+  const stateAxis = stateLabels && {
+    min: 0,
+    max: stateLabels.length - 1,
+    ticks: { stepSize: 1, autoSkip: false, callback: (value) => stateLabels[value] },
+  };
   return new window.Chart(document.getElementById(canvasId), {
     type: "line",
     data: {
@@ -36,7 +44,7 @@ function createTrace(canvasId, points, field, label, colour, { stepped = false, 
         })),
         borderColor: colour,
         borderWidth: 2,
-        pointRadius: 0,
+        pointRadius: stateLabels ? 1.5 : 0,
         pointHoverRadius: 5,
         stepped,
       }],
@@ -45,7 +53,12 @@ function createTrace(canvasId, points, field, label, colour, { stepped = false, 
       animation: false,
       maintainAspectRatio: false,
       color: "#b3bfce",
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: { display: false },
+        tooltip: stateLabels ? {
+          callbacks: { label: ({ parsed }) => label + ": " + stateLabels[parsed.y] },
+        } : {},
+      },
       interaction: { mode: "nearest", axis: "x", intersect: false },
       onHover: (_event, active) => highlightSample(active[0]?.index),
       scales: {
@@ -57,6 +70,7 @@ function createTrace(canvasId, points, field, label, colour, { stepped = false, 
         y: {
           grid: { color: "#252a35" },
           ticks: integerTicks ? { precision: 0, stepSize: 1 } : {},
+          ...stateAxis,
         },
       },
     },
@@ -110,8 +124,12 @@ export function prepareTelemetry(sessionKey, lap) {
         return;
       }
 
+      const hasDrs = data.points.some((point) => point.drs_state != null);
+      document.getElementById("drs-plot").hidden = !hasDrs;
+      document.getElementById("drs-empty").hidden = hasDrs;
       plots.hidden = false;
       for (const [id, field, label, colour, options] of channels) {
+        if (field === "drs_state" && !hasDrs) continue;
         charts.push(createTrace(id, data.points, field, label, colour, options));
       }
       loaded = true;

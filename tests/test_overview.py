@@ -19,7 +19,7 @@ DATA = {
     "car_data": [
         {
             "date": "2024-06-02T13:00:00.500Z", "speed": 280,
-            "throttle": 100, "brake": 0, "rpm": 11200, "n_gear": 8,
+            "throttle": 100, "brake": 0, "rpm": 11200, "n_gear": 8, "drs": 12,
         },
         {
             "date": "2024-06-02T13:00:01.250Z", "speed": 275,
@@ -47,7 +47,7 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=2", "/static/app.js?v=2", "/static/telemetry.js?v=2"):
+    for path in ("/", "/static/app.css?v=2", "/static/app.js?v=3", "/static/telemetry.js?v=3"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -90,7 +90,7 @@ def test_partial_results(client):
     assert data["warnings"] == ["Weather could not be loaded from OpenF1."]
 
 
-def test_lap_telemetry_includes_gear_and_preserves_null(client):
+def test_lap_telemetry_includes_gear_and_drs_and_preserves_null(client):
     api, _, calls = client
     url = "/api/v1/sessions/42/drivers/44/laps/2/speed"
     result = api.get(url)
@@ -99,11 +99,11 @@ def test_lap_telemetry_includes_gear_and_preserves_null(client):
     assert result.json()["points"] == [
         {
             "elapsed_seconds": 0.5, "speed_kmh": 280, "throttle_pct": 100,
-            "brake_raw": 0, "rpm": 11200, "gear": 8,
+            "brake_raw": 0, "rpm": 11200, "gear": 8, "drs_state": 2,
         },
         {
             "elapsed_seconds": 1.25, "speed_kmh": 275, "throttle_pct": 80,
-            "brake_raw": 1, "rpm": 10800, "gear": None,
+            "brake_raw": 1, "rpm": 10800, "gear": None, "drs_state": None,
         },
     ]
     assert calls[-1].url.path.endswith("/car_data")
