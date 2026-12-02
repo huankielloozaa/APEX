@@ -1,41 +1,41 @@
-# Roadmapa APEX
+# APEX Roadmap
 
-APEX 1.0 obejmuje wszystkie główne widoki, od Telemetry po Settings. Kolejny etap ma ułatwić odtworzenie i udostępnienie konkretnej analizy wyścigu.
+APEX 1.0 includes all major views, from Telemetry to Settings. The next milestones make it easier to revisit and share a specific race analysis.
 
-## 1. Wydarzenia w Race Replay
+## 1. Race Replay events
 
-- [ ] Pobierz komunikaty Race Control o Safety Car, VSC i czerwonych flagach. Zachowaj ich czas oraz źródłową treść.
-- [ ] Dodaj wizyty w boksie obserwowanego kierowcy z danych OpenF1. Pokaż je po wybraniu kierowcy w **Follow driver**.
-- [ ] Umieść wydarzenia przy osi powtórki. Dodaj filtry według rodzaju zdarzenia i listę dostępną z klawiatury.
-- [ ] Po kliknięciu przejdź do właściwego okrążenia i chwili, jeśli dostępne są próbki GPS. W widoku historii pozycji przejdź do odpowiadającego okrążenia.
+- [ ] Fetch Race Control messages for Safety Car, VSC, and red flags. Keep the original timestamps and message text.
+- [ ] Load pit visits from OpenF1 for the driver selected in **Follow driver**.
+- [ ] Add events to the replay timeline, with filters by event type and a keyboard-accessible event list.
+- [ ] Jump to the matching lap and time when GPS samples are available. In **Position history**, jump to the matching lap.
 
-**Gotowe, gdy** w GP Singapuru 2023 można przeskoczyć do wyjazdu Safety Cara i wizyty wybranego kierowcy w boksie, a stan mapy i tabeli odpowiada temu samemu momentowi.
+**Done when** you can jump to a Safety Car deployment and a selected driver's pit visit in the 2023 Singapore Grand Prix, with the map and timing tower showing the same moment.
 
-## 2. Linki do konkretnej analizy
+## 2. Shareable analysis links
 
-- [ ] Zapisz w adresie wybraną zakładkę, sezon, GP i sesję.
-- [ ] Dodaj kierowcę i okrążenie dla Telemetry, parę okrążeń dla Driver Comparison oraz okrążenie powtórki i obserwowanego kierowcę dla Race Replay.
-- [ ] Dodaj **Copy link** i przywracanie widoku po otwarciu linku lub odświeżeniu.
-- [ ] Obsłuż odnośniki do sesji i okrążeń niedostępnych w źródle. Zachowaj dostępny kontekst i pokaż, czego brakuje.
+- [ ] Store the selected tab, season, Grand Prix, and session in the URL.
+- [ ] Include the driver and lap for Telemetry, both laps for Driver Comparison, and the replay lap and followed driver for Race Replay.
+- [ ] Add **Copy link** and restore the view when a link is opened or the page is refreshed.
+- [ ] Handle links to sessions or laps that are unavailable from the source. Keep the context that can be restored and explain what is missing.
 
-**Gotowe, gdy** link otwarty w nowej karcie przywraca wskazane okrążenie lub porównanie bez ponownego ustawiania filtrów.
+**Done when** a link opened in a new tab restores the selected lap or comparison with the filters already in place.
 
-## 3. Przejścia między narzędziami
+## 3. Navigation between views
 
-- [ ] Dodaj **Open in Telemetry** przy okrążeniu wybranym w Lap Analysis.
-- [ ] Pozwól przejść z wydarzenia w Race Replay do okrążenia obserwowanego kierowcy w Lap Analysis lub do jego stintu w Tyre Strategy, jeśli te dane istnieją.
-- [ ] Zachowaj sesję, kierowcę i okrążenie przy przejściu. Po powrocie przywróć punkt powtórki.
+- [ ] Add **Open in Telemetry** for the selected lap in Lap Analysis.
+- [ ] Link Race Replay events to the followed driver's lap in Lap Analysis or stint in Tyre Strategy when those data are available.
+- [ ] Carry the session, driver, and lap between views. Restore the replay position when returning.
 
-**Gotowe, gdy** od pit stopu w Race Replay można przejść do odpowiedniego stintu i wrócić do tej samej chwili powtórki.
+**Done when** you can jump from a pit visit in Race Replay to the corresponding stint and return to the same replay moment.
 
-## 4. Sprawdzenie działania i dokumentacja
+## 4. Verification and documentation
 
-- [ ] Przetestuj pełną ścieżkę na wyścigu z DRS i na wyścigu z 2026 roku oraz sprawdź sesję z brakującymi próbkami.
-- [ ] Sprawdź najważniejsze akcje na telefonie, z klawiatury i w obu motywach.
-- [ ] Zaktualizuj README, zrzuty i przykładowe linki do analiz.
+- [ ] Test the complete workflow on a race with DRS, a 2026 race, and a session with missing samples.
+- [ ] Check the main actions on mobile, with the keyboard, and in both themes.
+- [ ] Refresh the README, screenshots, and example analysis links.
 
-**Gotowe, gdy** wydarzenie można znaleźć, otworzyć, udostępnić i ponownie odtworzyć z linku na komputerze i telefonie.
+**Done when** you can find an event, open it, share it, and replay it from the link on desktop and mobile.
 
-## Zależne od dostępu do danych
+## Work that depends on data availability
 
-- [ ] Dodać wykresy rzeczywistego użycia Active Aero i Overtake, gdy źródło udostępni zweryfikowane stany konkretnego kierowcy z sygnaturami czasowymi. Wyniki dotychczasowej weryfikacji są w [dzienniku postępów](PROGRESS.md#active-aero-i-overtake-mode).
+- [ ] Add charts for actual Active Aero and Overtake use when a verified source publishes timestamped states for individual drivers. See the [development log](PROGRESS.md#active-aero-and-overtake-mode) for the findings so far.

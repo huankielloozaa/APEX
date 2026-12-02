@@ -108,7 +108,7 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 3. Connect replay events with Telemetry, Lap Analysis, and Tyre Strategy.
 4. Verify the complete workflow on desktop and mobile, then refresh the documentation.
 
-See the [step-by-step roadmap](ROADMAP.md) for milestones and completion criteria. Per-driver Active Aero and Overtake charts depend on a [verified telemetry source](PROGRESS.md#active-aero-i-overtake-mode).
+See the [step-by-step roadmap](ROADMAP.md) for milestones and completion criteria. Per-driver Active Aero and Overtake charts depend on a [verified telemetry source](PROGRESS.md#active-aero-and-overtake-mode).
 
 ## Data and licence
 

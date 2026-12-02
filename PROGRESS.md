@@ -1,69 +1,69 @@
-# APEX — postępy
+# APEX Development Log
 
-**APEX 1.0 to pierwsza oficjalna wersja projektu.** Obejmuje wszystkie główne widoki, w tym powtórki GPS, dostępność DRS i Overtake w Race Replay, telemetrię wybranego okrążenia i klasyfikację mistrzostw.
+**APEX 1.0 is the first official release.** It includes all major views, including GPS-based race replay, DRS and Overtake availability, lap telemetry, and championship standings.
 
-Kolejność prac i kryteria ukończenia są w [roadmapie APEX](ROADMAP.md).
+The [APEX roadmap](ROADMAP.md) lists the next steps and their completion criteria.
 
-## Co już działa
+## Session overview
 
-APEX otwiera ostatni ukończony wyścig bieżącego sezonu, a przed pierwszym GP wybiera ostatni wyścig z wcześniejszego sezonu. Można wybrać dowolny dostępny sezon, Grand Prix i sesję. Załadowanie sesji zachowuje otwartą zakładkę. Dane pochodzą z OpenF1 i są zapisywane w lokalnej pamięci podręcznej SQLite.
+APEX opens the latest completed race of the current season. Before the first Grand Prix of a season, it opens the latest completed race from an earlier season. You can choose any available season, Grand Prix, and session. Loading a session keeps the active tab open. APEX retrieves data from OpenF1 and caches it locally in SQLite.
 
-## Telemetria okrążenia
+## Lap telemetry
 
-Overview pokazuje klasyfikację, mapę toru i pogodę. Widok Telemetry pokazuje prędkość, gaz, hamulec, obroty silnika (RPM) i bieg dla wybranego kierowcy i okrążenia. Domyślnie otwiera najszybsze okrążenie sesji. Strzałki przechodzą między okrążeniami kierowcy. DRS jest dostępny dla sesji do 2025 roku włącznie. Wykresy biegu i DRS mają linie schodkowe. Wykres DRS pokazuje stany Off, Eligible i On, a braki danych tworzą przerwy w przebiegu. Po najechaniu na jeden wykres pozostałe wskazują ten sam moment, jeśli mają próbkę.
+Overview shows the classification, circuit map, and weather. Telemetry shows speed, throttle, brake, engine RPM, and gear for the selected driver and lap. It opens the fastest recorded lap by default. Use the arrows to step through the driver's laps. The gear and DRS charts use stepped lines. For sessions through 2025, the DRS chart shows Off, Eligible, and On, with gaps where samples are missing. Hovering over one chart highlights the corresponding sample on the others when available.
 
-Sprawdziłem to na 47. okrążeniu Hamiltona w Singapurze w 2023 roku. OpenF1 zwrócił 353 próbki. Pierwsza pokazała 257 km/h i 10 726 obr./min po 0,039 s od początku okrążenia.
+The telemetry check for Lewis Hamilton's lap 47 at the 2023 Singapore Grand Prix returned 353 samples from OpenF1. The first sample showed 257 km/h and 10,726 RPM at 0.039 seconds into the lap.
 
-## Porównanie kierowców
+## Driver Comparison
 
-Driver Comparison pozwala wybrać dwóch kierowców z tej samej sesji i po jednym okrążeniu dla każdego. Lista pokazuje numer i czas każdego okrążenia ze znanym czasem startu. Domyślnie zaznaczone jest najszybsze okrążenie danego kierowcy z tej listy. Dystans od startu jest szacowany na podstawie próbek prędkości.
+Driver Comparison lets you select two drivers from the same session and one lap for each. The selector shows the number and duration of each timed lap with a recorded start. Each driver's fastest eligible lap is selected by default. APEX estimates the distance from the start using speed samples.
 
-Tryb Same lap pozwala raz wybrać numer okrążenia dostępny dla obu kierowców. Karty kierowców pokazują ich osobne czasy dla tego numeru.
+**Same lap** lets you select one lap number available for both drivers. The driver cards show their individual lap times.
 
-Nad wykresami są zapisane czasy okrążeń i ich różnica. Pod prędkością widać szacowaną różnicę czasu na wspólnym dystansie. Kursor działa na obu wykresach i można go przypiąć kliknięciem.
+Above the charts, APEX shows the recorded lap times and their difference. Below the speed chart, it shows the estimated time delta over the shared distance. A linked cursor moves across both charts and can be pinned with a click.
 
-Przeciągnięcie po jednym z wykresów przybliża ten sam odcinek na obu. Przycisk Reset zoom przywraca pełny dystans.
+Dragging across either chart zooms both to the same section. **Reset zoom** restores the full distance.
 
-## Analiza okrążeń
+## Lap Analysis
 
-Lap Analysis pokazuje czasy okrążeń wybranego kierowcy w kolejności przejazdu, wyróżnia jego najlepszy czas i zostawia przerwy tam, gdzie brakuje pomiarów. Po wybraniu okrążenia widać czasy sektorów i różnicę do najlepszego okrążenia kierowcy. Okrążenie z dostępnym czasem startu można przekazać do Driver Comparison.
+Lap Analysis shows a driver's lap times in order, highlights the fastest lap, and leaves gaps where timing is missing. Selecting a lap shows its sector times and its delta to the driver's fastest recorded lap. Laps with a recorded start can be opened in Driver Comparison.
 
-Tryb Pace zachowuje jedną linię i w razie potrzeby ściska skalę dla najwolniejszych czasów. All laps przywraca skalę liniową. Różnice sektorowe odnoszą się do odpowiednich sektorów w najlepszym okrążeniu kierowcy.
+**Pace** keeps the data on one line and compresses the upper end of the scale when slow laps would obscure typical pace. **All laps** restores a linear scale. Sector deltas are relative to the corresponding sectors on the driver's fastest lap.
 
-## Strategia opon
+## Tyre Strategy
 
-Tyre Strategy pokazuje mieszanki, zakresy i długości stintów dla jednego lub dwóch kierowców na wspólnej osi okrążeń. Znaczniki wizyt w boksie pochodzą z danych OpenF1. Kliknięcie stintu ogranicza Lap Analysis do jego zakresu. Show Full Session przywraca wszystkie okrążenia kierowcy.
+Tyre Strategy shows compounds, lap ranges, and stint lengths for one or two drivers on a shared lap axis. Pit-visit markers come from OpenF1. Selecting a stint opens Lap Analysis for that lap range. **Show Full Session** restores all recorded laps for the driver.
 
-Pod osią stintów jest wykres tempa z tym samym zakresem okrążeń. Wspólny kursor pokazuje czasy, mieszanki i numer okrążenia w stincie obu kierowców. Okrążenie można przypiąć z wykresu lub listy.
+The pace chart below the stint timeline shares the same lap range. Its linked cursor shows each driver's lap time, tyre compound, and lap within the stint. A lap can be pinned from the chart or the selector.
 
-## Powtórki wyścigów
+## Race Replay
 
-Race Replay pokazuje ostatnie zapisane pozycje w pobliżu końca każdego okrążenia w wyścigu i sprincie. Suwak i sterowanie odtwarzaniem pozwalają przechodzić między okrążeniami i wyróżnić kierowcę.
+Race Replay shows the last recorded positions near the end of each lap in races and sprints. The lap slider and playback controls let you move through the session and follow a driver.
 
-Wykres historii pozycji i tabela przesuwają się razem z odtwarzaniem. Podsumowanie stale pokazuje lidera i pozycję obserwowanego kierowcy.
+The position-history chart and timing tower update with playback. The summary shows the leader and the followed driver's position.
 
-Mapa odtwarza rzeczywiste próbki pozycji samochodów, gdy są dostępne, z prędkością 6×, 12× lub 24×. Pozycje między bliskimi próbkami są interpolowane. Długie przerwy nie tworzą wymyślonych trajektorii. Można przewijać czas wewnątrz okrążenia lub wrócić do widoku Position history. Prędkość można zmienić podczas odtwarzania.
+When recorded positions are available, the map animates them at 6×, 12×, or 24×. APEX interpolates between nearby samples and leaves longer gaps empty. You can seek within a lap or switch to **Position history**. Playback speed can be changed while the replay is running.
 
-Do sezonu 2025 Race Replay pokazuje zgłoszoną dostępność DRS dla całej sesji. Komunikaty dla pojedynczych stref są dostępne w rozwijanej liście. [Przykładowe komunikaty Race Control z Singapuru 2023](https://api.openf1.org/v1/race_control?session_key=9165)
+For seasons through 2025, Race Replay shows the session-wide DRS availability reported by Race Control. Messages for individual zones appear in an expandable list. [Race Control messages from Singapore 2023](https://api.openf1.org/v1/race_control?session_key=9165)
 
-## Klasyfikacja mistrzostw
+## Championship
 
-Championship pokazuje klasyfikację kierowców i konstruktorów po wybranym Grand Prix. Pasek rund pokazuje numer i nazwę każdego GP. Punkty i kolejność pochodzą z gotowej klasyfikacji OpenF1. Różnica do lidera jest liczona z tych sum. Gdy w składzie wybranego wyścigu brakuje kierowcy z klasyfikacji, jego dane mogą pochodzić z ostatniego wcześniejszego wyścigu lub sprintu tego sezonu.
+Championship shows the driver and constructor standings after a selected Grand Prix. The round tracker shows each Grand Prix's number and name. Points and standings order come from OpenF1. APEX uses those totals to calculate the gap to the leader. When a classified driver is absent from the selected race roster, APEX can use their details from the most recent earlier race or sprint in the same season.
 
-Złota korona i wyróżnienie rundy opierają się na potwierdzeniach Formula 1. Karta pokazuje status mistrza od rundy zdobycia tytułu, a we wcześniejszych rundach wyróżnia lidera.
+The gold crown and title-round highlight come from Formula 1 confirmations. The card shows the champion from the round when the title was clinched and the championship leader in earlier rounds.
 
-Wykres porównuje sumę punktów lub stratę do lidera dla maksymalnie trzech kierowców lub konstruktorów. Karty pokazują dorobek i zmianę punktów od poprzedniego Grand Prix. Rundę można wybrać na wykresie lub przyciskami, a złoty przycisk przenosi do rundy zdobycia tytułu. Brak danych zostawia przerwę w przebiegu.
+The chart compares total points or the gap to the leader for up to three drivers or constructors. The cards show each entry's total and points change since the previous Grand Prix. Select a round on the chart or use the round buttons. The gold button jumps to the title round. Missing data leaves a gap in the chart.
 
-## Ustawienia
+## Settings
 
-Settings zapisuje w przeglądarce motyw, jednostkę prędkości dla Telemetry i Driver Comparison oraz prędkość i domyślny widok Race Replay. Motyw można zmienić również w górnym pasku. Reset to defaults przywraca ciemny motyw, km/h, 12× i mapę toru.
+Settings stores the theme, speed unit for Telemetry and Driver Comparison, and the default Race Replay view and playback speed in the browser. The theme can also be changed from the header. **Reset to defaults** restores dark mode, km/h, 12× playback, and the track map.
 
-## Active Aero i Overtake Mode
+## Active Aero and Overtake Mode
 
-2 grudnia 2026 sprawdziłem surowe próbki OpenF1 z GP Australii (sesja `11234`, kierowca `#3`, okrążenie 43, 313 próbek) i GP Kataru (sesja `11428`, kierowca `#12`, okrążenie 37, 316 próbek). W obu zestawach pole `drs` miało wartość `null` we wszystkich próbkach. Nie było pól ze stanem Active Aero ani Overtake Mode. [Dokumentacja OpenF1 Car Data](https://openf1.org/docs/#car-data)
+On 2 December 2026, the raw OpenF1 samples checked were from the Australian Grand Prix (session `11234`, driver `#3`, lap 43, 313 samples) and the Qatar Grand Prix (session `11428`, driver `#12`, lap 37, 316 samples). The `drs` field was `null` in every sample in both sets. Neither set contained fields for Active Aero or Overtake Mode. [OpenF1 Car Data documentation](https://openf1.org/docs/#car-data)
 
-W obu sesjach Race Control publikowało `OVERTAKE ENABLED` i `OVERTAKE DISABLED` jako komunikaty o dostępności systemu. Użycie trybu przez konkretnego kierowcę pozostaje nieznane. Opiekunowie OpenF1 i FastF1 opisali tę lukę w publicznych danych. [OpenF1](https://github.com/br-g/openf1/discussions/317) · [FastF1](https://github.com/theOehrly/Fast-F1/discussions/861) · [FIA](https://www.fia.com/news/f1s-new-era-everything-you-need-know-about-how-fia-making-formula-1-more-competitive-more)
+In both sessions, Race Control published `OVERTAKE ENABLED` and `OVERTAKE DISABLED` as system availability messages. Individual driver use is unknown. The OpenF1 and FastF1 maintainers have documented this gap in the public data. [OpenF1](https://github.com/br-g/openf1/discussions/317) · [FastF1](https://github.com/theOehrly/Fast-F1/discussions/861) · [FIA](https://www.fia.com/news/f1s-new-era-everything-you-need-to-know-about-how-fia-making-formula-1-more-competitive-more)
 
-Race Replay pokazuje oś dostępności Overtake we wspólnej skali czasu sesji. Na mapie Kataru 2026 można przełączać przybliżone oznaczenia punktów Straight Mode dla normalnej przyczepności oraz linii detekcji i aktywacji Overtake. [Mapa FIA](https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2)
+Race Replay shows Overtake availability on the session timeline. On the Qatar 2026 map, you can toggle approximate markers for the normal-grip Straight Mode points and the Overtake detection and activation lines. [FIA circuit map](https://www.fia.com/system/files/decision-document/2026_qatar_grand_prix_-_competition_notes_-_circuit_map_pit_lane_drawing_emergency_exits_map_and_red_zone.pdf#page=2)
 
-Wykresy pozostają w planie do czasu publikacji stanów konkretnego kierowcy z sygnaturami czasowymi.
+Per-driver charts remain on the roadmap until a data source publishes timestamped states for individual drivers.
