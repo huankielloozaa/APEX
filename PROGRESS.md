@@ -46,6 +46,14 @@ When recorded positions are available, the map animates them at 6×, 12×, or 24
 
 For seasons through 2025, Race Replay shows the session-wide DRS availability reported by Race Control. Messages for individual zones appear in an expandable list. [Race Control messages from Singapore 2023](https://api.openf1.org/v1/race_control?session_key=9165)
 
+The event timeline and list show Safety Car, VSC, red flags, and pit visits for the followed driver. Each event shows its UTC timestamp and replay lap. Selecting an event seeks within the lap when GPS samples are available, or jumps to the lap in **Position history**. On desktop, Race events and the timing tower sit beside the map. On narrow screens, the map comes first.
+
+The Singapore 2023 replay was checked by jumping to the Safety Car deployment on lap 20 in Position history and opening Zhou's pit visit at 12:07:52 UTC on the map. The map and timing tower showed the same moment.
+
+## Shareable analysis links
+
+**Copy link** saves the active tab and session. Telemetry links include the selected driver and lap. Driver Comparison links keep both drivers and laps and the comparison mode. Race Replay links keep the lap, followed driver, and display mode. When a linked selection is unavailable, APEX restores the available context and shows a notice.
+
 ## Championship
 
 Championship shows the driver and constructor standings after a selected Grand Prix. The round tracker shows each Grand Prix's number and name. Points and standings order come from OpenF1. APEX uses those totals to calculate the gap to the leader. When a classified driver is absent from the selected race roster, APEX can use their details from the most recent earlier race or sprint in the same season.

@@ -8,6 +8,7 @@ APEX 1.0 includes all major views, from Telemetry to Settings. The next mileston
 - [x] Load pit visits from OpenF1 for the driver selected in **Follow driver**.
 - [x] Add events to the replay timeline, with filters by event type and a keyboard-accessible event list.
 - [x] Jump to the matching lap and time when GPS samples are available. In **Position history**, jump to the matching lap.
+- [x] Place the event list and timing tower beside the map on desktop. Put the map first on narrow screens and label the timeline with the current lap.
 
 **Done when** you can jump to a Safety Car deployment and a selected driver's pit visit in the 2023 Singapore Grand Prix, with the map and timing tower showing the same moment.
 

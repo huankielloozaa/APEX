@@ -4,12 +4,32 @@ const labels = {
   "red-flag": "Red flag",
   pit: "Pit visit",
 };
+const badges = { "safety-car": "SC", vsc: "VSC", "red-flag": "RED", pit: "PIT" };
 const utc = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "UTC" });
+
+function messageTitle(event, title) {
+  if (!event.message) return title;
+  const message = event.message.trim();
+  if (message !== message.toUpperCase()) return message;
+  return message.toLowerCase()
+    .replace(/\bvsc\b|\bsafety car\b|^\w/g, (word) => ({
+      vsc: "VSC", "safety car": "Safety Car",
+    })[word] ?? word.toUpperCase());
+}
+
+function span(className, text) {
+  const element = document.createElement("span");
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
 
 export function createReplayEvents({ request, driverLabel, onJump }) {
   const filter = document.getElementById("replay-event-filter");
   const list = document.getElementById("replay-event-list");
   const timeline = document.getElementById("replay-event-timeline");
+  const chart = document.getElementById("replay-event-chart");
+  const currentLap = document.getElementById("replay-event-current");
   const status = document.getElementById("replay-event-status");
   const retry = document.getElementById("replay-pit-retry");
   let session;
@@ -31,8 +51,10 @@ export function createReplayEvents({ request, driverLabel, onJump }) {
     }
     if (index != null) {
       timeline.style.setProperty("--event-cursor", markerPosition(index));
+      currentLap.textContent = "Lap " + frames[index].lap_number;
     } else {
       timeline.style.removeProperty("--event-cursor");
+      currentLap.textContent = "";
     }
     for (const marker of timeline.querySelectorAll("button")) {
       marker.classList.toggle("current-lap", Number(marker.dataset.index) === index);
@@ -66,22 +88,35 @@ export function createReplayEvents({ request, driverLabel, onJump }) {
     retry.hidden = !(pit.error && (kind === "all" || kind === "pit"));
 
     const markers = new Map();
+    const lanes = new Map();
     const rows = events.map((event) => {
       const { time } = event;
       const index = time < start ? -1 : boundaries.findIndex((date) => date >= time);
       const lap = frames[index]?.lap_number;
       const title = event.kind === "pit" ? labels.pit + " · " + driverLabel(Number(followed)) : labels[event.kind];
-      const message = event.message ?? (event.lap_number ? "Driver lap " + event.lap_number : "");
-      const detail = utc.format(new Date(time)) + " UTC · " + (lap == null ? "Outside recorded laps" : "Replay lap " + lap);
+      const message = messageTitle(event, title);
+      const details = [utc.format(new Date(time)) + " UTC"];
+      if (event.lap_number && event.lap_number !== lap) details.push("Driver lap " + event.lap_number);
+      if (lap == null) details.push("Outside recorded laps");
       const item = document.createElement("li");
       const action = document.createElement("button");
       action.type = "button";
       action.dataset.kind = event.kind;
+      const badge = span("replay-event-badge", badges[event.kind]);
+      badge.setAttribute("aria-label", labels[event.kind]);
+      const copy = span("replay-event-copy", "");
       const name = document.createElement("strong");
-      name.textContent = title;
-      const caption = document.createElement("span");
-      caption.textContent = message ? message + " · " + detail : detail;
-      action.append(name, caption);
+      name.textContent = message;
+      copy.append(name, span("replay-event-meta", details.join(" · ")));
+      action.append(badge, copy);
+      if (lap != null) {
+        const trailing = span("replay-event-trailing", "");
+        const arrow = span("replay-event-arrow", "→");
+        arrow.setAttribute("aria-hidden", "true");
+        trailing.append(span("replay-event-lap", "Lap " + lap), arrow);
+        action.append(trailing);
+      }
+      if (event.message) action.title = event.message;
       action.disabled = index < 0;
       const identity = event.kind + "/" + event.date + "/" + message;
       action.dataset.event = identity;
@@ -96,13 +131,15 @@ export function createReplayEvents({ request, driverLabel, onJump }) {
 
       const key = event.kind + "/" + index;
       if (index >= 0 && !markers.has(key)) {
+        if (!lanes.has(event.kind)) lanes.set(event.kind, lanes.size);
         const marker = document.createElement("button");
         marker.type = "button";
         marker.tabIndex = -1;
         marker.dataset.kind = event.kind;
         marker.dataset.index = index;
-        marker.title = title + " · Replay lap " + lap;
+        marker.title = message + " · Lap " + lap;
         marker.setAttribute("aria-label", marker.title);
+        marker.style.setProperty("--event-row", lanes.get(event.kind));
         marker.style.left = markerPosition(index);
         marker.onclick = () => action.click();
         markers.set(key, marker);
@@ -110,7 +147,8 @@ export function createReplayEvents({ request, driverLabel, onJump }) {
       return item;
     });
     timeline.replaceChildren(...markers.values());
-    timeline.hidden = !markers.size;
+    timeline.style.setProperty("--event-rows", lanes.size);
+    chart.hidden = !markers.size;
     list.replaceChildren(...rows);
     updateCursor(activeIndex);
     list.hidden = !rows.length;
@@ -149,6 +187,8 @@ export function createReplayEvents({ request, driverLabel, onJump }) {
       pending = undefined;
       session = key;
       frames = laps;
+      document.getElementById("replay-event-first").textContent = laps.length ? "L" + laps[0].lap_number : "";
+      document.getElementById("replay-event-last").textContent = laps.length ? "L" + laps.at(-1).lap_number : "";
       boundaries = laps.map((lap) => Date.parse(lap.date));
       start = Date.parse(startDate);
       race = data ?? {};

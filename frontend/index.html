@@ -173,22 +173,6 @@
               <ul id="replay-availability-zone-list"></ul>
             </details>
           </section>
-          <section class="card replay-events" aria-labelledby="replay-events-title">
-            <header>
-              <h2 id="replay-events-title">Race events</h2>
-              <label>EVENT TYPE<select id="replay-event-filter">
-                <option value="all">All events</option>
-                <option value="safety-car">Safety Car</option>
-                <option value="vsc">Virtual Safety Car</option>
-                <option value="red-flag">Red flags</option>
-                <option value="pit">Followed driver’s pit visits</option>
-              </select></label>
-            </header>
-            <div class="replay-event-timeline" id="replay-event-timeline" role="group" aria-label="Events by replay lap" hidden></div>
-            <p id="replay-event-status" role="status" hidden></p>
-            <button type="button" class="secondary" id="replay-pit-retry" hidden>Retry pit visits</button>
-            <ul class="replay-event-list" id="replay-event-list" aria-label="Race events by time" hidden></ul>
-          </section>
           <div class="replay-mode-switch" role="group" aria-label="Replay display">
             <button id="replay-mode-map" class="secondary" type="button" aria-pressed="true">Track map</button>
             <button id="replay-mode-history" class="secondary" type="button" aria-pressed="false">Position history</button>
@@ -229,18 +213,43 @@
               <div class="plot replay-plot" id="replay-plot" hidden><canvas id="replay-chart" role="img" aria-label="Recorded positions by lap. Use the lap slider to seek with the keyboard."></canvas></div>
               <p id="replay-chart-note" class="empty" hidden>Position history is unavailable. The timing tower is still available.</p>
             </section>
-            <section class="card replay-positions" aria-label="Timing tower">
-              <header>
-                <h2>Timing tower</h2>
-                <p id="replay-tower-caption">Last reported positions near the end of the lap.</p>
-              </header>
-              <div class="table-wrap replay-tower-scroll" tabindex="0" role="region" aria-label="Recorded positions and changes">
-                <table>
-                  <thead><tr><th>POS</th><th>DRIVER</th><th id="replay-change-heading">CHANGE</th></tr></thead>
-                  <tbody id="replay-order"></tbody>
-                </table>
-              </div>
-            </section>
+            <div class="replay-sidebar">
+              <section class="card replay-events" aria-labelledby="replay-events-title">
+                <header>
+                  <h2 id="replay-events-title">Race events</h2>
+                  <select id="replay-event-filter" aria-label="Event type">
+                    <option value="all">All events</option>
+                    <option value="safety-car">Safety Car</option>
+                    <option value="vsc">Virtual Safety Car</option>
+                    <option value="red-flag">Red flags</option>
+                    <option value="pit">Pit visits</option>
+                  </select>
+                </header>
+                <div class="replay-event-chart" id="replay-event-chart" hidden>
+                  <div class="replay-event-scale">
+                    <span id="replay-event-first"></span>
+                    <strong id="replay-event-current"></strong>
+                    <span id="replay-event-last"></span>
+                  </div>
+                  <div class="replay-event-timeline" id="replay-event-timeline" role="group" aria-label="Events by replay lap"></div>
+                </div>
+                <p id="replay-event-status" role="status" hidden></p>
+                <button type="button" class="secondary" id="replay-pit-retry" hidden>Retry pit visits</button>
+                <ul class="replay-event-list" id="replay-event-list" aria-label="Race events by time" hidden></ul>
+              </section>
+              <section class="card replay-positions" aria-label="Timing tower">
+                <header>
+                  <h2>Timing tower</h2>
+                  <p id="replay-tower-caption">Last reported positions near the end of the lap.</p>
+                </header>
+                <div class="table-wrap replay-tower-scroll" tabindex="0" role="region" aria-label="Recorded positions and changes">
+                  <table>
+                    <thead><tr><th>POS</th><th>DRIVER</th><th id="replay-change-heading">CHANGE</th></tr></thead>
+                    <tbody id="replay-order"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
           </div>
         </div>
       </section>

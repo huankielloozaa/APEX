@@ -15,7 +15,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Explore the circuit through a trace based on recorded car positions.
 - Open **Race Replay** in a completed race or sprint to watch car locations animate on a map that adapts to narrow and high-density screens. While playing, APEX fetches the next lap's GPS samples in the background. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate. Change the playback speed to 6×, 12×, or 24× from the replay controls.
 - Race Replay shows the availability reported by Race Control for **DRS** through 2025 and **Overtake** from 2026. Individual DRS zone messages appear below the timeline. The 2026 Qatar map also offers approximate FIA markers for normal-grip Straight Mode and the Overtake detection and activation lines.
-- Use **Race events** to jump to Safety Car, VSC, and red flag messages on the replay timeline. Select a driver in **Follow driver** to add their pit visits. Track map seeks to the event time when available, and Position history opens the corresponding lap.
+- Use **Race events** beside the track map to jump to Safety Car, VSC, and red flag messages. The timeline marks the current lap, and each event shows its UTC time and replay lap. Select a driver in **Follow driver** to add their pit visits. Track map seeks to the event time when available, and Position history opens the corresponding lap. On narrow screens the map appears first.
 - Use **Copy link** to share the current session and tab. Links remember the selected Telemetry lap, both Driver Comparison laps, or the Race Replay lap and followed driver.
 - Open **Championship** to view the standings after a selected Grand Prix. Use the numbered round cards or select a Grand Prix on the chart to update the standings. The crown marks the officially confirmed title round and the champion from that round onward.
 - In **Championship**, compare total points or the gap to each round's leader for up to three drivers or constructors. Each comparison card shows the points total and the change since the previous Grand Prix. Drivers already in the standings who missed the selected race can still be identified using earlier race or sprint records from the same season.
@@ -37,7 +37,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 
 ### Race Replay · Qatar 2026
 
-![Race Replay with the session-wide Overtake timeline, FIA circuit markers, and timing tower for the 2026 Qatar Grand Prix](docs/race-replay-qatar.png)
+![Race Replay at the 2026 Qatar Grand Prix with FIA circuit markers, VSC events, and the timing tower beside the map](docs/race-replay-qatar.png)
 
 ## Quick start
 
@@ -78,8 +78,9 @@ Open [the dashboard](http://127.0.0.1:3000) or [the interactive API docs](http:/
 | GET | `/api/v1/sessions/{key}/circuit` | Ordered XY samples for the circuit trace |
 | GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps` | Recorded lap and sector durations, including missing timing values |
 | GET | `/api/v1/sessions/{key}/tyres` | Recorded tyre stints and laps with pit visits |
-| GET | `/api/v1/sessions/{key}/replay` | Recorded positions at approximate lap boundaries, with Race Control availability for DRS through 2025 or Overtake from 2026 |
+| GET | `/api/v1/sessions/{key}/replay` | Recorded positions at approximate lap boundaries, race events, and DRS or Overtake availability |
 | GET | `/api/v1/sessions/{key}/replay/laps/{lap_number}/locations` | Recorded car coordinates and position changes for one replay lap window |
+| GET | `/api/v1/sessions/{key}/replay/drivers/{driver_number}/pit` | Timestamped pit visits for the selected driver |
 | GET | `/api/v1/sessions/{key}/championship` | Post-race standings and points gaps for drivers and constructors |
 | GET | `/api/v1/seasons/{year}/championship/{kind}/progression` | Cumulative points and the leader's total after each completed Grand Prix |
 | GET | `/api/v1/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed` | Elapsed time, speed, throttle, raw brake values, RPM, gear, and DRS state for one lap |
