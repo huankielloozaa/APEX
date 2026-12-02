@@ -1,3 +1,4 @@
+import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,6 +19,8 @@ def create_app(cache_path=None, transport=None):
     @asynccontextmanager
     async def lifespan(app):
         path = cache_path or Path(os.environ.get("APEX_CACHE_PATH", ROOT / "data/openf1.sqlite3"))
+        with (ROOT / "data/milestones.json").open(encoding="utf-8") as file:
+            app.state.title_milestones = json.load(file)
         async with httpx.AsyncClient(base_url="https://api.openf1.org/v1/", timeout=12, transport=transport) as http:
             app.state.source = OpenF1(http, Cache(path))
             yield

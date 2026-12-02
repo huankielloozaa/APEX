@@ -1,4 +1,4 @@
-import { createChampionshipProgression } from "./championship-progression.js?v=3";
+import { createChampionshipProgression } from "./championship-progression.js";
 
 const get = (id) => document.getElementById(id);
 const pointsFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });

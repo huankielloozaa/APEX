@@ -21,6 +21,7 @@ async def catalogue(source, year):
     by_meeting = {}
     for session in sorted(sessions, key=lambda row: row["date_start"]):
         if completed(session):
+            source.remember_session(session["session_key"], timestamp(session["date_end"]))
             by_meeting.setdefault(session["meeting_key"], []).append(session)
     events = [
         dict(meeting, sessions=by_meeting[meeting["meeting_key"]])

@@ -1,4 +1,4 @@
-import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
+import { chartGrid, chartText, chartTone, tone } from "./theme.js";
 const get = (id) => document.getElementById(id);
 const dash = "—";
 

@@ -15,5 +15,7 @@ class Cache:
             return db.execute("SELECT payload, saved_at FROM responses WHERE query = ?", (key,)).fetchone()
 
     def write(self, key, payload):
+        saved_at = time()
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("INSERT OR REPLACE INTO responses VALUES (?, ?, ?)", (key, payload, time()))
+            db.execute("INSERT OR REPLACE INTO responses VALUES (?, ?, ?)", (key, payload, saved_at))
+        return saved_at

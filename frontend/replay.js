@@ -1,6 +1,6 @@
-import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
-import { createReplayMap } from "./replay-map.js?v=4";
-import { createAvailabilityTimeline } from "./availability-timeline.js?v=1";
+import { chartGrid, chartText, chartTone, tone } from "./theme.js";
+import { createReplayMap } from "./replay-map.js";
+import { createAvailabilityTimeline } from "./availability-timeline.js";
 
 const get = (id) => document.getElementById(id);
 const clock = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "UTC" });

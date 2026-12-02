@@ -1,5 +1,5 @@
-import { tone } from "./theme.js?v=1";
-import { fiaMarkers } from "./replay-fia-markers.js?v=1";
+import { tone } from "./theme.js";
+import { fiaMarkers } from "./replay-fia-markers.js";
 const get = (id) => document.getElementById(id);
 
 function locationAt(track, time) {

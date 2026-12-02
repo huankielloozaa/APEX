@@ -1,5 +1,5 @@
-import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
-import { displaySpeed } from "./settings.js?v=2";
+import { chartGrid, chartText, chartTone, tone } from "./theme.js";
+import { displaySpeed } from "./settings.js";
 
 const get = (id) => document.getElementById(id);
 const colours = [chartTone("#ff6868", "#b72b39"), chartTone("#62ccff", "#00699d")];

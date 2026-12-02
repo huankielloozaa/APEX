@@ -1,4 +1,4 @@
-import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
+import { chartGrid, chartText, chartTone, tone } from "./theme.js";
 const get = (id) => document.getElementById(id);
 const paceColours = [chartTone("#ff6868", "#b72b39"), chartTone("#62ccff", "#00699d")];
 const axisGutter = 72;

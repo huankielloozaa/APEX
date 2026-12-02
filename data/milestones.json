@@ -1,0 +1,58 @@
+{
+  "2023": {
+    "drivers": {
+      "meeting_key": 1221,
+      "winner": 1,
+      "session_name": "Sprint",
+      "source_url": "https://www.formula1.com/en/latest/article/verstappen-secures-third-f1-world-title-as-piastri-takes-sprint-victory-in.4d0SLopnXU9W8uzefnJmu3"
+    },
+    "constructors": {
+      "meeting_key": 1220,
+      "winner": "Red Bull Racing",
+      "session_name": "Race",
+      "source_url": "https://www.formula1.com/en/latest/article/verstappen-dominates-for-japanese-gp-victory-as-red-bull-secure-back-to-back.6nJ1rDkiGByJw6nypqVPO6"
+    }
+  },
+  "2024": {
+    "drivers": {
+      "meeting_key": 1250,
+      "winner": 1,
+      "session_name": "Race",
+      "source_url": "https://www.formula1.com/en/latest/article/verstappen-clinches-fourth-drivers-title-with-fifth-place-finish-at-las-vegas-gp.3TZdhZEthj8sADUPU8p6Ni"
+    },
+    "constructors": {
+      "meeting_key": 1252,
+      "winner": "McLaren",
+      "session_name": "Race",
+      "source_url": "https://www.formula1.com/en/latest/article/norris-sails-to-victory-ahead-of-sainz-and-leclerc-in-abu-dhabi-as-mclaren.52fogZq77Kgmdt75WN8kGM"
+    }
+  },
+  "2025": {
+    "drivers": {
+      "meeting_key": 1276,
+      "winner": 4,
+      "session_name": "Race",
+      "source_url": "https://www.formula1.com/en/latest/article/norris-secures-maiden-f1-title-in-abu-dhabi-with-podium-finish-behind.EMJtmvRA0uzmzUC4MZgmw"
+    },
+    "constructors": {
+      "meeting_key": 1270,
+      "winner": "McLaren",
+      "session_name": "Race",
+      "source_url": "https://www.formula1.com/en/latest/article/russell-storms-to-victory-in-singapore-as-mclaren-seal-teams-championship.7cMITGtnc9fdxEaukmGVvI"
+    }
+  },
+  "2026": {
+    "drivers": {
+      "meeting_key": 1298,
+      "winner": 12,
+      "session_name": "Race",
+      "source_url": "https://www.formula1.com/en/latest/article/2026-formula-1-mexico-city-grand-prix-kimi-antonelli-crowned-youngest-ever-f1-champion-as-verstappen-wins-eventful-mexico-city-grand-prix.xpMMeef0KmRURs9IDs3LH"
+    },
+    "constructors": {
+      "meeting_key": 1299,
+      "winner": "Mercedes",
+      "session_name": "Race",
+      "source_url": "https://www.formula1.com/en/latest/article/rivals-congratulate-mercedes-on-2026-constructors-championship-after-sao-paulo-gp.5mQ3BkVs5HLP8LE8PduoWY"
+    }
+  }
+}

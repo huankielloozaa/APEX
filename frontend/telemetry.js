@@ -1,5 +1,5 @@
-import { chartGrid, chartText, chartTone } from "./theme.js?v=1";
-import { displaySpeed } from "./settings.js?v=2";
+import { chartGrid, chartText, chartTone } from "./theme.js";
+import { displaySpeed } from "./settings.js";
 
 const plots = document.getElementById("telemetry-charts");
 const retry = document.getElementById("telemetry-retry");

@@ -1,4 +1,4 @@
-import { chartGrid, chartText, chartTone, tone } from "./theme.js?v=1";
+import { chartGrid, chartText, chartTone, tone } from "./theme.js";
 const get = (id) => document.getElementById(id);
 const colours = [
   chartTone("#62ccff", "#00699d"), chartTone("#ff8087", "#b72b39"), chartTone("#88d6a8", "#22734b"),

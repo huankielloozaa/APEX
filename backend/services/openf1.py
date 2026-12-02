@@ -1,7 +1,7 @@
 import asyncio
 import json
 import logging
-from collections import deque
+from collections import OrderedDict, deque
 from math import ceil
 from time import monotonic, time
 from urllib.parse import quote, urlencode
@@ -9,6 +9,15 @@ from urllib.parse import quote, urlencode
 import httpx
 
 log = logging.getLogger(__name__)
+
+HISTORY_TTL = 7 * 86400
+RECENT_TTL = 20 * 60
+RECENT_SESSION_AGE = 2 * 86400
+SESSION_METADATA_TTL = 6 * 3600
+EMPTY_TTL = 5 * 60
+MEMORY_CACHE_SIZE = 30
+SESSION_CACHE_SIZE = 256
+RATE_WAIT = 8
 
 
 class SourceError(Exception):
@@ -25,31 +34,70 @@ class OpenF1:
         self.rate_lock = asyncio.Lock()
         self.starts = deque()
         self.retry_at = 0
+        self.memory_cache = OrderedDict()
+        self.session_ends = OrderedDict()
 
     async def reserve(self):
-        async with self.rate_lock:
-            if self.starts:
-                await asyncio.sleep(max(0, self.starts[-1] + .4 - monotonic()))
-            now = monotonic()
-            while self.starts and self.starts[0] <= now - 60:
-                self.starts.popleft()
-            if now < self.retry_at:
-                raise SourceError("OpenF1 rate limit reached.", ceil(self.retry_at - now))
-            if len(self.starts) >= 30:
-                raise SourceError("OpenF1 rate limit reached.", ceil(self.starts[0] + 60 - now))
-            self.starts.append(now)
+        deadline = monotonic() + RATE_WAIT
+        while True:
+            async with self.rate_lock:
+                now = monotonic()
+                while self.starts and self.starts[0] <= now - 60:
+                    self.starts.popleft()
+                earliest = max(now, self.retry_at)
+                if self.starts:
+                    earliest = max(earliest, self.starts[-1] + .4)
+                if len(self.starts) >= 30:
+                    earliest = max(earliest, self.starts[0] + 60)
+                delay = earliest - now
+                if delay <= 0:
+                    self.starts.append(now)
+                    return
+                remaining = deadline - now
+                if remaining <= 0:
+                    raise SourceError("OpenF1 rate limit reached.", ceil(delay))
+            await asyncio.sleep(min(delay, remaining))
 
-    async def get(self, endpoint, *, ttl=604800, window=None, **filters):
+    def remember_session(self, key, date_end):
+        self.session_ends[key] = date_end.timestamp()
+        self.session_ends.move_to_end(key)
+        if len(self.session_ends) > SESSION_CACHE_SIZE:
+            self.session_ends.popitem(last=False)
+
+    def session_ttl(self, endpoint, session_keys):
+        keys = session_keys if isinstance(session_keys, (list, tuple)) else (session_keys,)
+        recent_cutoff = time() - RECENT_SESSION_AGE
+        known = [self.session_ends[key] for key in keys if key in self.session_ends]
+        if any(end > recent_cutoff for end in known):
+            return RECENT_TTL
+        return SESSION_METADATA_TTL if endpoint == "sessions" and not known else HISTORY_TTL
+
+    def remember_response(self, key, cached):
+        self.memory_cache[key] = cached
+        self.memory_cache.move_to_end(key)
+        if len(self.memory_cache) > MEMORY_CACHE_SIZE:
+            self.memory_cache.popitem(last=False)
+
+    async def get(self, endpoint, *, ttl=None, window=None, **filters):
+        """Return shared, read-only response rows and whether they are stale."""
         query = urlencode(sorted(filters.items()), doseq=True)
         if window:
             start, end = [quote(value, safe="") for value in window]
             query += f"&date%3E={start}&date%3C={end}"
         key = f"{endpoint}?{query}"
         async with self.locks[hash(key) % len(self.locks)]:
-            cached = await asyncio.to_thread(self.cache.read, key)
-            if cached:
-                rows = json.loads(cached[0])
-                if time() - cached[1] < (ttl if rows else 300):
+            cached = self.memory_cache.get(key)
+            if cached is not None:
+                self.memory_cache.move_to_end(key)
+            else:
+                stored = await asyncio.to_thread(self.cache.read, key)
+                if stored is not None:
+                    cached = (json.loads(stored[0]), stored[1])
+                    self.remember_response(key, cached)
+            if cached is not None:
+                rows, saved_at = cached
+                max_age = ttl if ttl is not None else self.session_ttl(endpoint, filters.get("session_key"))
+                if time() - saved_at < (max_age if rows else min(max_age, EMPTY_TTL)):
                     return rows, False
             try:
                 await self.reserve()
@@ -65,10 +113,11 @@ class OpenF1:
                     raise ValueError("Expected an array of OpenF1 records")
             except (SourceError, httpx.HTTPError, ValueError) as error:
                 log.warning("OpenF1 request %s failed: %s", key, type(error).__name__)
-                if cached:
+                if cached is not None:
                     return rows, True
                 if isinstance(error, SourceError):
                     raise
                 raise SourceError("OpenF1 is currently unavailable. Try again shortly.") from error
-            await asyncio.to_thread(self.cache.write, key, response.text)
+            saved_at = await asyncio.to_thread(self.cache.write, key, response.text)
+            self.remember_response(key, (result, saved_at))
             return result, False
