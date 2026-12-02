@@ -1,7 +1,8 @@
-import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=3";
+import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=5";
 import { renderComparison, speedByDistance } from "./comparison.js?v=3";
 import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=6";
 import { createTyreStrategy } from "./tyre-strategy.js?v=2";
+import { createRaceReplay } from "./replay.js?v=3";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -12,6 +13,7 @@ const telemetryView = get("telemetry-view");
 const comparisonView = get("comparison-view");
 const analysisView = get("analysis-view");
 const tyreView = get("tyre-view");
+const replayView = get("replay-view");
 const dash = "—";
 let events = [];
 let pending;
@@ -23,6 +25,8 @@ const views = [
     "Explore timing, classification and conditions from historical Formula 1 sessions."],
   [telemetryView, "telemetry-panel", "Telemetry", "Fastest Lap Telemetry",
     "Hover over a chart to highlight the same sample across all channels."],
+  [replayView, "replay-panel", "Race Replay", "Race Replay",
+    "Follow recorded race positions lap by lap."],
   [comparisonView, "comparison-panel", "Driver Comparison", "Driver Comparison",
     "Choose a timed lap for each driver. Distance is estimated from speed samples."],
   [analysisView, "analysis-panel", "Lap Analysis", "Lap Analysis",
@@ -48,6 +52,8 @@ function showView(selected = overviewView) {
   if (selected === telemetryView) loadTelemetry();
   if (selected === analysisView) lapAnalysis.open();
   if (selected === tyreView) tyreStrategy.open();
+  if (selected === replayView) raceReplay.open();
+  else raceReplay.pause();
 }
 
 function write(id, value) {
@@ -130,6 +136,7 @@ const tyreStrategy = createTyreStrategy({
     analysisView.focus();
   },
 });
+const raceReplay = createRaceReplay({ request, options, driverCode });
 
 function comparisonStatus(message = "") {
   write("comparison-status", message);
@@ -363,8 +370,10 @@ function reset(message) {
   prepareComparison(null, []);
   lapAnalysis.prepare(null, []);
   tyreStrategy.prepare(null, []);
+  raceReplay.prepare(null);
   analysisView.disabled = true;
   tyreView.disabled = true;
+  replayView.disabled = true;
   showView();
   telemetryView.disabled = true;
   metrics();
@@ -410,6 +419,7 @@ async function loadCircuit(key, signal, event) {
   try {
     const trace = await request("/sessions/" + key + "/circuit", signal);
     if (signal.aborted) return;
+    raceReplay.setCircuit(key, trace.points);
     if (trace.points.length && draw(trace.points)) {
       const description = [event?.circuit_type, "#" + trace.driver_number, "Lap " + trace.lap_number];
       if (trace.stale) description.push("Cached");
@@ -445,6 +455,11 @@ async function loadSession() {
     analysisView.disabled = !analysisDrivers.length;
     tyreStrategy.prepare(data.session.session_key, analysisDrivers, data.fastest_lap?.driver_number);
     tyreView.disabled = false;
+    const canReplay = ["Race", "Sprint"].includes(data.session.session_name);
+    raceReplay.prepare(canReplay ? data.session.session_key : null, [
+      ...analysisDrivers, ...data.classification.filter((entry) => entry.driver),
+    ]);
+    replayView.disabled = !canReplay;
     const messages = [...data.warnings];
     if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
     status(messages.join(" "), messages.length ? loadSession : null);
@@ -505,6 +520,7 @@ telemetryView.onclick = () => showView(telemetryView);
 comparisonView.onclick = () => showView(comparisonView);
 analysisView.onclick = () => showView(analysisView);
 tyreView.onclick = () => showView(tyreView);
+replayView.onclick = () => showView(replayView);
 for (const selectors of comparisonSelectors) {
   selectors.driver.onchange = () => {
     updateLapOptions(selectors);

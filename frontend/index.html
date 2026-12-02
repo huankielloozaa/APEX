@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=14">
-  <script type="module" src="/static/app.js?v=16"></script>
+  <link rel="stylesheet" href="/static/app.css?v=17">
+  <script type="module" src="/static/app.js?v=21"></script>
 </head>
 <body>
   <aside>
@@ -15,7 +15,7 @@
       <small>WORKSPACE</small>
       <button id="overview-view" type="button" aria-controls="session-overview" aria-current="page">Overview</button>
       <button id="telemetry-view" type="button" aria-controls="telemetry-panel" disabled>Telemetry</button>
-      <button disabled>Race Replay</button>
+      <button id="replay-view" type="button" aria-controls="replay-panel" disabled>Race Replay</button>
       <button id="comparison-view" type="button" aria-controls="comparison-panel" disabled>Driver Comparison</button>
       <button id="analysis-view" type="button" aria-controls="analysis-panel" disabled>Lap Analysis</button>
       <button id="tyre-view" type="button" aria-controls="tyre-panel" disabled>Tyre Strategy</button>
@@ -44,6 +44,9 @@
           <span id="telemetry-status" role="status"></span>
           <button id="telemetry-retry" class="secondary" type="button" hidden>Retry</button>
         </div>
+        <p id="telemetry-mode-note" class="empty" hidden>
+          OpenF1 telemetry does not include Active Aero or Overtake Mode states.
+        </p>
         <div class="telemetry-grid" id="telemetry-charts" hidden>
           <figure class="card trace trace-wide">
             <figcaption>Speed <span>km/h</span></figcaption>
@@ -65,11 +68,99 @@
             <figcaption>Gear</figcaption>
             <div class="plot"><canvas id="gear-chart" role="img" aria-label="Gear by elapsed lap time"></canvas></div>
           </figure>
-          <figure class="card trace trace-wide">
+          <figure class="card trace trace-wide" id="drs-trace">
             <figcaption>DRS</figcaption>
             <div class="plot" id="drs-plot"><canvas id="drs-chart" role="img" aria-label="DRS state by elapsed lap time"></canvas></div>
             <p class="empty" id="drs-empty" hidden>No known DRS states for this lap.</p>
           </figure>
+        </div>
+      </section>
+      <section id="replay-panel" aria-label="Race replay" hidden>
+        <div class="analysis-status">
+          <p id="replay-status" role="status" hidden></p>
+          <button id="replay-retry" class="secondary" type="button" hidden>Retry</button>
+        </div>
+        <div id="replay-result" hidden>
+          <section class="card replay-console" aria-label="Replay controls">
+            <div class="replay-summary">
+              <div class="replay-stat replay-lap-display">
+                <small>LAP</small>
+                <div><strong id="replay-lap"></strong><span id="replay-lap-total"></span></div>
+                <small id="replay-clock"></small>
+              </div>
+              <div class="replay-stat">
+                <small>RACE LEADER</small>
+                <strong id="replay-leader"></strong>
+                <span id="replay-leader-name"></span>
+              </div>
+              <div class="replay-stat replay-follow-stat" id="replay-follow-stat" hidden>
+                <small id="replay-follow-label"></small>
+                <strong id="replay-follow-position"></strong>
+                <span id="replay-follow-change"></span>
+              </div>
+              <label class="replay-follow">FOLLOW DRIVER<select id="replay-driver"></select></label>
+            </div>
+            <div class="replay-controls">
+              <div class="replay-transport" role="group" aria-label="Playback">
+                <button id="replay-prev" class="secondary" type="button" aria-label="Previous recorded lap">‹</button>
+                <button id="replay-play" class="primary" type="button">Play</button>
+                <button id="replay-next" class="secondary" type="button" aria-label="Next recorded lap">›</button>
+              </div>
+              <div class="replay-seek">
+                <input id="replay-slider" type="range" min="0" max="0" step="1" value="0" aria-label="Seek by lap">
+                <span class="replay-seek-labels" aria-hidden="true"><span id="replay-first-lap"></span><span id="replay-last-lap"></span></span>
+              </div>
+            </div>
+          </section>
+          <div class="replay-mode-switch" role="group" aria-label="Replay display">
+            <button id="replay-mode-map" class="secondary" type="button" aria-pressed="true">Track map</button>
+            <button id="replay-mode-history" class="secondary" type="button" aria-pressed="false">Position history</button>
+          </div>
+          <div class="replay-workspace">
+            <section id="replay-map" class="card replay-map" aria-labelledby="replay-map-title">
+              <header>
+                <h2 id="replay-map-title">Track map</h2>
+                <p>Approximate car locations from recorded GPS samples.</p>
+              </header>
+              <div class="replay-map-stage">
+                <canvas width="960" height="455" id="replay-map-canvas" role="img" aria-label="Animated car locations on the circuit. The timing tower lists positions at the replay clock."></canvas>
+                <div class="replay-map-status">
+                  <p id="replay-map-status" role="status" hidden></p>
+                  <button id="replay-map-retry" class="secondary" type="button" hidden>Retry GPS</button>
+                </div>
+              </div>
+              <div class="replay-map-controls">
+                <ul class="replay-map-key" aria-label="Map legend">
+                  <li class="map-leader">Leader</li><li class="map-follow">Followed</li><li class="map-field">Field</li>
+                </ul>
+                <label class="replay-map-time-control"><span>TIME IN LAP</span><strong id="replay-map-time">—</strong>
+                  <input id="replay-map-seek" type="range" min="0" max="0" step="1" value="0" disabled>
+                </label>
+                <small class="replay-map-speed">12× PLAYBACK</small>
+              </div>
+            </section>
+            <section id="replay-history" class="card replay-history" aria-labelledby="replay-history-title" hidden>
+              <header>
+                <h2 id="replay-history-title">Position history</h2>
+                <p>Opening top three and your followed driver. Select a lap on the chart to jump to it.</p>
+              </header>
+              <ul id="replay-legend" class="replay-legend"></ul>
+              <div class="plot replay-plot" id="replay-plot" hidden><canvas id="replay-chart" role="img" aria-label="Recorded positions by lap. Use the lap slider to seek with the keyboard."></canvas></div>
+              <p id="replay-chart-note" class="empty" hidden>Position history is unavailable. The timing tower is still available.</p>
+            </section>
+            <section class="card replay-positions" aria-label="Timing tower">
+              <header>
+                <h2>Timing tower</h2>
+                <p id="replay-tower-caption">Last reported positions near the end of the lap.</p>
+              </header>
+              <div class="table-wrap replay-tower-scroll" tabindex="0" role="region" aria-label="Recorded positions and changes">
+                <table>
+                  <thead><tr><th>POS</th><th>DRIVER</th><th id="replay-change-heading">CHANGE</th></tr></thead>
+                  <tbody id="replay-order"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
         </div>
       </section>
       <section id="comparison-panel" aria-label="Driver comparison" hidden>

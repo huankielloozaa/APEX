@@ -6,7 +6,7 @@ Można wybrać sezon, Grand Prix i sesję, a potem zobaczyć klasyfikację, stat
 
 ## Telemetria okrążenia
 
-Overview pokazuje klasyfikację, mapę toru i pogodę. Widok Telemetry zawiera sześć wykresów z najszybszego zarejestrowanego okrążenia sesji: prędkość, gaz, hamulec, obroty silnika (RPM), bieg i stan DRS. Wykresy biegu i DRS mają linie schodkowe. Wykres DRS pokazuje stany Off, Eligible i On, a braki danych tworzą przerwy w przebiegu. Po najechaniu na jeden wykres pozostałe wskazują ten sam moment, jeśli mają próbkę. Zmiana sesji przywraca Overview.
+Overview pokazuje klasyfikację, mapę toru i pogodę. Widok Telemetry pokazuje prędkość, gaz, hamulec, obroty silnika (RPM) i bieg na najszybszym zarejestrowanym okrążeniu sesji. DRS jest dostępny dla sesji do 2025 roku włącznie. Wykresy biegu i DRS mają linie schodkowe. Wykres DRS pokazuje stany Off, Eligible i On, a braki danych tworzą przerwy w przebiegu. Po najechaniu na jeden wykres pozostałe wskazują ten sam moment, jeśli mają próbkę. Zmiana sesji przywraca Overview.
 
 Sprawdziłem to na 47. okrążeniu Hamiltona w Singapurze w 2023 roku. OpenF1 zwrócił 353 próbki. Pierwsza pokazała 257 km/h i 10 726 obr./min po 0,039 s od początku okrążenia.
 
@@ -32,6 +32,16 @@ Tyre Strategy pokazuje mieszanki, zakresy i długości stintów dla jednego lub 
 
 Pod osią stintów jest wykres tempa z tym samym zakresem okrążeń. Wspólny kursor pokazuje czasy, mieszanki i numer okrążenia w stincie obu kierowców. Okrążenie można przypiąć z wykresu lub listy.
 
+## Powtórki wyścigów
+
+Race Replay pokazuje ostatnie zapisane pozycje w pobliżu końca każdego okrążenia w wyścigu i sprincie. Suwak i sterowanie odtwarzaniem pozwalają przechodzić między okrążeniami i wyróżnić kierowcę.
+
+Wykres historii pozycji i tabela przesuwają się razem z odtwarzaniem. Podsumowanie stale pokazuje lidera i pozycję obserwowanego kierowcy.
+
+Mapa odtwarza rzeczywiste próbki pozycji samochodów, gdy są dostępne, przy prędkości 12×. Pozycje między bliskimi próbkami są interpolowane. Długie przerwy nie tworzą wymyślonych trajektorii. Można przewijać czas wewnątrz okrążenia lub wrócić do widoku Position history.
+
 ## Co dalej
 
-W planach są powtórki wyścigów.
+- Championship — klasyfikacja kierowców i zespołów według sezonu i rundy.
+- Settings — lokalne preferencje, m.in. jednostki i szybkość odtwarzania.
+- Active Aero i Overtake Mode — sprawdzić, czy pojawią się wiarygodne dane z rzeczywistymi stanami, i wtedy rozważyć dodanie wykresów.

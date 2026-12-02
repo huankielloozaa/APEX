@@ -2,7 +2,8 @@ from datetime import UTC, datetime
 from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, Request
 
-from backend.services.overview import catalogue, completed, get_circuit, get_driver_laps, get_overview
+from backend.services.overview import catalogue, completed, get_circuit, get_driver_laps, get_overview, timestamp
+from backend.services.replay import RACE_NAMES, get_race_replay, get_replay_locations
 from backend.services.telemetry import get_lap_speed
 from backend.services.tyres import get_tyre_strategy
 
@@ -58,14 +59,40 @@ async def tyre_strategy(key: Key, request: Request):
     return await get_tyre_strategy(source, key, stale)
 
 
+@router.get("/sessions/{key}/replay")
+async def race_replay(key: Key, request: Request):
+    """Return recorded race positions at approximate lap boundaries."""
+    source = request.app.state.source
+    session, stale = await require_session(source, key)
+    if session.get("session_name") not in RACE_NAMES:
+        raise HTTPException(422, "Race Replay is available for races and sprints.")
+    return await get_race_replay(source, key, stale)
+
+
+@router.get("/sessions/{key}/replay/laps/{lap_number}/locations")
+async def replay_locations(key: Key, lap_number: Key, request: Request):
+    """Return recorded car samples and position changes in one replay lap window."""
+    source = request.app.state.source
+    session, stale = await require_session(source, key)
+    if session.get("session_name") not in RACE_NAMES:
+        raise HTTPException(422, "Race Replay is available for races and sprints.")
+    data = await get_replay_locations(source, key, lap_number, stale)
+    if data is None:
+        raise HTTPException(404, "Timing boundaries for this lap are unavailable.")
+    return data
+
+
 @router.get("/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed")
 async def lap_speed(key: Key, driver_number: Key, lap_number: Key, request: Request):
     """Return speed samples for one historical lap."""
     source = request.app.state.source
-    _, session_stale = await require_session(source, key)
-    data = await get_lap_speed(source, key, driver_number, lap_number)
+    session, session_stale = await require_session(source, key)
+    year = int(session.get("year") or timestamp(session["date_start"]).year)
+    drs_applicable = year < 2026
+    data = await get_lap_speed(source, key, driver_number, lap_number, drs_applicable=drs_applicable)
     if data is None:
         raise HTTPException(404, "Lap not found.")
 
     data["stale"] = data["stale"] or session_stale
+    data["drs_applicable"] = drs_applicable
     return data

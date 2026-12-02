@@ -74,8 +74,9 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=14", "/static/app.js?v=16", "/static/telemetry.js?v=3",
-                 "/static/comparison.js?v=3", "/static/lap-analysis.js?v=6", "/static/tyre-strategy.js?v=2"):
+    for path in ("/", "/static/app.css?v=17", "/static/app.js?v=21", "/static/telemetry.js?v=5",
+                 "/static/comparison.js?v=3", "/static/lap-analysis.js?v=6", "/static/tyre-strategy.js?v=2",
+                 "/static/replay.js?v=3", "/static/replay-map.js?v=1"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -178,12 +179,77 @@ def test_tyre_strategy_keeps_stints_if_pit_source_fails(client):
     assert result.json()["pit_data_available"] is False
 
 
+def test_race_replay_uses_only_positions_recorded_by_each_lap_boundary(client, monkeypatch):
+    api, _, _ = client
+    monkeypatch.setitem(DATA, "laps", [
+        {"driver_number": 44, "lap_number": 1, "date_start": None, "lap_duration": 80},
+        {"driver_number": 44, "lap_number": 2, "date_start": "2024-06-02T13:01:20Z", "lap_duration": 80},
+        {"driver_number": 16, "lap_number": 2, "date_start": "2024-06-02T13:01:21Z", "lap_duration": 80},
+    ])
+    monkeypatch.setitem(DATA, "position", [
+        {"driver_number": 44, "position": 1, "date": "2024-06-02T13:02:41Z"},
+        {"driver_number": 44, "position": 1, "date": "2024-06-02T13:00:10Z"},
+        {"driver_number": 16, "position": 1, "date": "2024-06-02T13:02:40Z"},
+        {"driver_number": 16, "position": 2, "date": "2024-06-02T13:01:20Z"},
+        {"driver_number": 44, "position": 2, "date": "2024-06-02T13:02:40Z"},
+    ])
+    response = api.get("/api/v1/sessions/42/replay")
+    assert response.status_code == 200
+    assert response.json() == {"stale": False, "frames": [
+        {"lap_number": 1, "date": "2024-06-02T13:01:20+00:00", "positions": [
+            {"driver_number": 44, "position": 1},
+            {"driver_number": 16, "position": 2},
+        ]},
+        {"lap_number": 2, "date": "2024-06-02T13:02:40+00:00", "positions": [
+            {"driver_number": 16, "position": 1},
+            {"driver_number": 44, "position": 2},
+        ]},
+    ]}
+
+
+def test_race_replay_rejects_non_race_sessions(client, monkeypatch):
+    api, _, calls = client
+    monkeypatch.setitem(DATA, "sessions", [dict(SESSION, session_name="Sprint Qualifying")])
+    assert api.get("/api/v1/sessions/42/replay").status_code == 422
+    assert all(not call.url.path.endswith("/position") for call in calls)
+
+
+def test_replay_map_groups_samples_and_keeps_lap_timing_and_position_changes(client, monkeypatch):
+    api, _, calls = client
+    monkeypatch.setitem(DATA, "laps", [
+        {"driver_number": 44, "lap_number": 1, "date_start": SESSION["date_start"], "lap_duration": 80},
+        {"driver_number": 44, "lap_number": 2, "date_start": "2024-06-02T13:01:20Z", "lap_duration": 80},
+    ])
+    monkeypatch.setitem(DATA, "location", [
+        {"driver_number": 44, "date": "2024-06-02T13:01:20.500Z", "x": 40, "y": 50},
+        {"driver_number": 44, "date": "2024-06-02T12:59:59.500Z", "x": 0, "y": 10},
+        {"driver_number": 16, "date": "2024-06-02T13:00:01Z", "x": 11, "y": 12},
+        {"driver_number": 44, "date": "2024-06-02T13:01:22Z", "x": 80, "y": 85},
+    ])
+    monkeypatch.setitem(DATA, "position", [
+        {"driver_number": 44, "position": 1, "date": "2024-06-02T12:59:59Z"},
+        {"driver_number": 44, "position": 2, "date": "2024-06-02T13:00:01Z"},
+        {"driver_number": 44, "position": 3, "date": "2024-06-02T13:01:22Z"},
+    ])
+    response = api.get("/api/v1/sessions/42/replay/laps/1/locations")
+    assert response.status_code == 200
+    assert response.json() == {
+        "start": "2024-06-02T13:00:00+00:00", "duration_ms": 80000, "partial": False,
+        "tracks": {"44": [[-500, 0, 10], [80500, 40, 50]], "16": [[1000, 11, 12]]},
+        "position_events": [[0, 44, 1], [1000, 44, 2]], "stale": False,
+    }
+    query = next(call.url.params for call in calls if call.url.path.endswith("/location"))
+    assert query["date>"] == "2024-06-02T12:59:59.250000+00:00"
+    assert query["date<"] == "2024-06-02T13:01:20.750000+00:00"
+
+
 def test_lap_telemetry_includes_gear_and_drs_and_preserves_null(client):
     api, _, calls = client
     url = "/api/v1/sessions/42/drivers/44/laps/2/speed"
     result = api.get(url)
 
     assert result.status_code == 200
+    assert result.json()["drs_applicable"] is True
     assert result.json()["points"] == [
         {
             "elapsed_seconds": 0.5, "speed_kmh": 280, "throttle_pct": 100,
@@ -196,6 +262,18 @@ def test_lap_telemetry_includes_gear_and_drs_and_preserves_null(client):
     ]
     assert calls[-1].url.path.endswith("/car_data")
     assert calls[-1].url.params["driver_number"] == "44"
+
+
+def test_2026_lap_telemetry_treats_legacy_drs_codes_as_not_applicable(client, monkeypatch):
+    api, _, _ = client
+    # Keep the mock dates in the past so the 2026 season test also runs before the season starts.
+    monkeypatch.setitem(DATA, "sessions", [dict(SESSION, year=2026)])
+    result = api.get("/api/v1/sessions/42/drivers/44/laps/2/speed")
+    assert result.status_code == 200
+    data = result.json()
+    assert data["drs_applicable"] is False
+    assert [point["drs_state"] for point in data["points"]] == [None, None]
+    assert [point["gear"] for point in data["points"]] == [8, None]
 
 
 def test_retry_after(client):

@@ -1,6 +1,7 @@
 const plots = document.getElementById("telemetry-charts");
 const retry = document.getElementById("telemetry-retry");
 const status = document.getElementById("telemetry-status");
+const modeNote = document.getElementById("telemetry-mode-note");
 const charts = [];
 const drsLabels = ["Off", "Eligible", "On"];
 const channels = [
@@ -86,6 +87,7 @@ export function resetTelemetry() {
   pending = undefined;
   clearCharts();
   plots.hidden = true;
+  modeNote.hidden = true;
   retry.hidden = true;
   retry.onclick = null;
   status.textContent = "";
@@ -118,13 +120,16 @@ export function prepareTelemetry(sessionKey, lap) {
       const data = await response.json();
       if (controller.signal.aborted) return;
 
+      const showDrs = data.drs_applicable !== false;
+      modeNote.hidden = showDrs;
       if (!data.points.length) {
         loaded = true;
         status.textContent = "No telemetry samples are available for this lap.";
         return;
       }
 
-      const hasDrs = data.points.some((point) => point.drs_state != null);
+      const hasDrs = showDrs && data.points.some((point) => point.drs_state != null);
+      document.getElementById("drs-trace").hidden = !showDrs;
       document.getElementById("drs-plot").hidden = !hasDrs;
       document.getElementById("drs-empty").hidden = hasDrs;
       plots.hidden = false;
