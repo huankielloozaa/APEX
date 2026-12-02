@@ -24,7 +24,7 @@ const dash = "—";
 let events = [];
 let pending;
 let catalogueStale = false;
-let loadTelemetry;
+let telemetry;
 let activeView = overviewView;
 let overviewCircuit;
 let sessionLoaded = false;
@@ -47,8 +47,57 @@ const views = [
   [settingsView, "settings-panel", "Settings",
     "Customize appearance, speed units and replay. Preferences are stored in this browser."],
 ];
+const viewKeys = new Map(views.map(([control]) => [control.id.replace(/-view$/, ""), control]));
+const shareKeys = ["view", "season", "meeting", "session", "driver", "lap", "driver2", "lap2", "mode"];
 
-function showView(selected = overviewView) {
+function readLink() {
+  const params = new URLSearchParams(location.search);
+  if (!shareKeys.some((key) => params.has(key))) return;
+  return Object.fromEntries(shareKeys.map((key) => [key, params.get(key) || undefined]));
+}
+
+function shareUrl() {
+  const url = new URL(location.href);
+  const view = activeView.id.replace(/-view$/, "");
+  const selection = { view, season: season.value, meeting: meeting.value, session: session.value };
+  if (activeView === telemetryView) Object.assign(selection, telemetry?.selection());
+  if (activeView === replayView) Object.assign(selection, raceReplay.selection());
+  if (activeView === championshipView) {
+    const standings = championship.selection();
+    selection.mode = standings.mode;
+    if (standings.session) Object.assign(selection, standings);
+  }
+  if (activeView === comparisonView) {
+    const [first, second] = comparisonSelectors;
+    Object.assign(selection, {
+      driver: first.driver.value,
+      driver2: second.driver.value,
+      lap: comparisonSharedMode.checked ? comparisonSharedLap.value : first.lap.value,
+      lap2: comparisonSharedMode.checked ? comparisonSharedLap.value : second.lap.value,
+      mode: comparisonSharedMode.checked ? "shared" : "separate",
+    });
+  }
+  for (const key of shareKeys) {
+    if (selection[key]) url.searchParams.set(key, selection[key]);
+    else url.searchParams.delete(key);
+  }
+  return url.href;
+}
+
+function syncLink() {
+  if (!sessionLoaded) return;
+  const url = shareUrl();
+  if (url !== location.href) history.replaceState(history.state, "", url);
+}
+
+function linkNotice(message = "") {
+  const note = get("linked-selection-notice");
+  if (!message) note.textContent = "";
+  else note.append((note.textContent ? " " : "") + message);
+  note.hidden = !note.textContent;
+}
+
+function showView(selected = overviewView, linked) {
   activeView = selected;
   get("session-controls").hidden = selected === championshipView || selected === settingsView;
   get("metrics").hidden = selected !== overviewView && selected !== telemetryView;
@@ -68,8 +117,9 @@ function showView(selected = overviewView) {
     }
   }
   if (selected !== replayView) raceReplay.pause();
-  if (selected === championshipView) championship.open(season.value);
+  if (selected === championshipView) championship.open(season.value, linked);
   openSessionView();
+  syncLink();
 }
 
 function openSessionView() {
@@ -82,7 +132,7 @@ function openSessionView() {
       : activeView.textContent + " is unavailable for this session.";
   }
   if (!sessionLoaded || unavailable) return;
-  if (activeView === telemetryView) loadTelemetry?.();
+  if (activeView === telemetryView) telemetry?.open();
   if (activeView === analysisView) lapAnalysis.open();
   if (activeView === tyreView) tyreStrategy.open();
   if (activeView === replayView) raceReplay.open();
@@ -181,7 +231,7 @@ const settings = createSettings((values, previous) => {
   if (values.replaySpeed !== previous.replaySpeed) raceReplay.updateSpeed();
 });
 setTelemetrySpeedUnit(settings.values.speedUnit);
-const raceReplay = createRaceReplay({ request, options, driverCode, settings });
+const raceReplay = createRaceReplay({ request, options, driverCode, settings, onSelection: syncLink });
 
 function comparisonStatus(message = "") {
   write("comparison-status", message);
@@ -211,6 +261,7 @@ function comparisonSelectionChanged() {
   else if (comparisonSharedMode.checked && comparisonSharedLap.disabled && comparisonLaps.size >= 2) {
     comparisonStatus("These drivers have no timed laps with the same lap number.");
   }
+  syncLink();
 }
 
 function driverCode(lap) {
@@ -309,6 +360,38 @@ function prepareComparison(key, laps) {
     event.preventDefault();
     if (!comparisonLoad.disabled) loadComparison(key);
   };
+}
+
+function restoreComparison(linked) {
+  const [first, second] = comparisonSelectors;
+  const choices = [[first, linked.driver, linked.lap], [second, linked.driver2, linked.lap2]];
+  let exact = true;
+  const drivers = choices.map(([selector, driver]) => {
+    if (driver && !comparisonLaps.has(driver)) exact = false;
+    return comparisonLaps.has(driver) ? driver : selector.driver.value;
+  });
+  if (drivers[0] === drivers[1]) {
+    exact = false;
+    const fallback = linked.driver2 === drivers[1] && linked.driver !== drivers[0] ? 0 : 1;
+    drivers[fallback] = [...comparisonLaps.keys()].find((driver) => driver !== drivers[1 - fallback]);
+  }
+  choices.forEach(([selector, , lap], index) => {
+    if (drivers[index]) selector.driver.value = drivers[index];
+    updateLapOptions(selector);
+    if (lap && driverLaps(comparisonLaps.get(selector.driver.value)).some((row) => String(row.lap_number) === lap)) {
+      selector.lap.value = lap;
+    } else if (lap) exact = false;
+  });
+  if (linked.mode === "shared") {
+    updateSharedLaps();
+    if (linked.lap && Array.from(comparisonSharedLap.options).some((option) => option.value === linked.lap)) {
+      get("comparison-mode-separate").checked = false;
+      comparisonSharedMode.checked = true;
+      comparisonSharedLap.value = linked.lap;
+    } else exact = false;
+  }
+  comparisonModeChanged();
+  if (!exact) linkNotice("Some comparison selections from the link are unavailable. Showing available laps.");
 }
 
 async function loadComparison(key) {
@@ -411,10 +494,13 @@ function weather(row) {
 
 function reset(message) {
   sessionLoaded = false;
+  get("share-analysis").disabled = true;
+  get("share-link").hidden = true;
+  write("share-status", "");
   get("session-view-note").hidden = true;
   overviewCircuit = undefined;
   resetTelemetry();
-  loadTelemetry = undefined;
+  telemetry = undefined;
   prepareComparison(null, []);
   lapAnalysis.prepare(null, []);
   tyreStrategy.prepare(null, []);
@@ -492,7 +578,7 @@ async function loadWeather(key, signal) {
   }
 }
 
-async function loadSession() {
+async function loadSession(linked) {
   const key = session.value;
   if (!key) return;
   const signal = start();
@@ -509,10 +595,12 @@ async function loadSession() {
     write("context", [event?.meeting_name, data.session.session_name].filter(Boolean).join(" · "));
     write("location", event ? event.circuit_short_name + " · " + event.country_name : "Circuit unavailable");
     const analysisDrivers = data.lap_analysis_drivers ?? [];
-    loadTelemetry = prepareTelemetry(data.session.session_key, analysisDrivers, data.fastest_lap, {
-      request, options, lapTime,
+    const preserveSelections = !linked?.session || linked.session === key;
+    telemetry = prepareTelemetry(data.session.session_key, analysisDrivers, data.fastest_lap, {
+      request, options, lapTime, onSelection: syncLink, onMissing: linkNotice,
+      linked: preserveSelections && linked?.view === "telemetry" ? linked : undefined,
     });
-    telemetryView.disabled = !loadTelemetry;
+    telemetryView.disabled = !telemetry;
     prepareComparison(data.session.session_key, data.comparison_laps ?? []);
     lapAnalysis.prepare(data.session.session_key, analysisDrivers, data.fastest_lap?.driver_number);
     analysisView.disabled = !analysisDrivers.length;
@@ -521,19 +609,24 @@ async function loadSession() {
     const canReplay = ["Race", "Sprint"].includes(data.session.session_name);
     raceReplay.prepare(canReplay ? data.session.session_key : null, [
       ...analysisDrivers, ...data.classification.filter((entry) => entry.driver),
-    ]);
+    ], preserveSelections && linked?.view === "replay" ? linked : undefined);
     replayView.disabled = !canReplay;
     const messages = [...data.warnings];
     if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
-    status(messages.join(" "), messages.length ? loadSession : null);
+    status(messages.join(" "), messages.length ? () => loadSession(linked) : null);
+    if (preserveSelections && linked?.view === "comparison" && !comparisonView.disabled) restoreComparison(linked);
     sessionLoaded = true;
-    openSessionView();
+    get("share-analysis").disabled = false;
+    if (linked) showView(viewKeys.get(linked.view) ?? overviewView, { ...linked, session: key });
+    else openSessionView();
+    syncLink();
+    if (preserveSelections && linked?.view === "comparison" && !comparisonLoad.disabled) void loadComparison(key);
     void loadWeather(key, signal);
     void loadCircuit(key, signal, event);
   } catch (error) {
     if (!signal.aborted) {
       reset("Session data unavailable.");
-      status(error.message, loadSession);
+      status(error.message, () => loadSession(linked));
     }
   } finally {
     if (!signal.aborted) button.disabled = false;
@@ -556,44 +649,55 @@ function latestRace(events) {
   return latest;
 }
 
-async function loadCatalogue(initial = false) {
+async function loadCatalogue(initial = false, linked) {
   const signal = start();
   events = [];
   options(meeting, []);
   sessions();
   reset("Loading historical session catalogue…");
   status("Loading historical session catalogue…");
+  linkNotice();
   try {
-    for (const year of initial ? seasons : [season.value]) {
+    const linkedYear = seasons.find((year) => String(year) === linked?.season);
+    if (linked?.season && !linkedYear) linkNotice("The season from the link is unavailable.");
+    const years = !initial ? [season.value] : linkedYear ? [linkedYear, ...seasons.filter((year) => year !== linkedYear)] : seasons;
+    for (const year of years) {
       const data = await request("/seasons/" + year, signal);
       if (signal.aborted) return;
       const latest = initial ? latestRace(data.events) : null;
-      if (initial && !latest) continue;
+      const desiredEvent = data.events.find((event) => event.sessions.some((row) => String(row.session_key) === linked?.session))
+        ?? data.events.find((event) => String(event.meeting_key) === linked?.meeting);
+      if (initial && !latest && !desiredEvent) continue;
 
       events = data.events;
       catalogueStale = data.stale;
       season.value = String(year);
       options(meeting, events.map((row) => [row.meeting_key, row.meeting_name]));
-      if (latest) meeting.value = String(latest.event.meeting_key);
+      if (desiredEvent || latest) meeting.value = String((desiredEvent ?? latest.event).meeting_key);
       sessions();
-      if (latest) session.value = String(latest.race.session_key);
+      if (desiredEvent?.sessions.some((row) => String(row.session_key) === linked?.session)) session.value = linked.session;
+      else if (!desiredEvent && latest) session.value = String(latest.race.session_key);
       if (session.value) {
-        await loadSession();
+        if (linkedYear && year !== linkedYear) linkNotice("No matching sessions are available for the linked season.");
+        if (linked?.session && session.value !== linked.session) linkNotice("The session from the link is unavailable. Showing an available session.");
+        else if (linked?.meeting && !desiredEvent) linkNotice("The Grand Prix from the link is unavailable.");
+        await loadSession(linked);
         return;
       }
     }
     const message = initial ? "No completed Grand Prix races are available." : "No completed sessions are available for this season.";
     reset(message);
-    status(message, () => loadCatalogue(initial));
+    status(message, () => loadCatalogue(initial, linked));
   } catch (error) {
     if (signal.aborted) return;
     reset("Session catalogue unavailable.");
-    status(error.message, () => loadCatalogue(initial));
+    status(error.message, () => loadCatalogue(initial, linked));
   }
 }
 
 function selectionChanged() {
   start();
+  linkNotice();
   status("");
   reset("Load the selected session to see its data.");
   button.disabled = !session.value;
@@ -601,12 +705,27 @@ function selectionChanged() {
 
 const current = new Date().getUTCFullYear();
 const seasons = Array.from({ length: current - 2022 }, (_, index) => current - index);
-const championship = createChampionship({ request, options, years: seasons });
+const championship = createChampionship({ request, options, years: seasons, onSelection: syncLink });
 options(season, seasons.map((year) => [year, year]));
 season.onchange = () => loadCatalogue();
 meeting.onchange = () => { sessions(); selectionChanged(); };
 session.onchange = selectionChanged;
-get("filters").onsubmit = (event) => { event.preventDefault(); loadSession(); };
+get("filters").onsubmit = (event) => { event.preventDefault(); linkNotice(); loadSession(); };
+get("share-analysis").onclick = async () => {
+  const url = shareUrl();
+  const field = get("share-link");
+  try {
+    await navigator.clipboard.writeText(url);
+    field.hidden = true;
+    write("share-status", "Link copied.");
+  } catch {
+    field.value = url;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    write("share-status", "Copy the selected link.");
+  }
+};
 overviewView.onclick = () => showView();
 telemetryView.onclick = () => showView(telemetryView);
 comparisonView.onclick = () => showView(comparisonView);
@@ -634,4 +753,4 @@ for (const selectors of comparisonSelectors) {
 get("comparison-mode-separate").onchange = comparisonModeChanged;
 comparisonSharedMode.onchange = comparisonModeChanged;
 comparisonSharedLap.onchange = comparisonSelectionChanged;
-loadCatalogue(true);
+loadCatalogue(true, readLink());

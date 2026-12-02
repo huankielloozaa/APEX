@@ -20,6 +20,7 @@
   <link rel="modulepreload" href="/static/lap-analysis.js">
   <link rel="modulepreload" href="/static/tyre-strategy.js">
   <link rel="modulepreload" href="/static/replay.js">
+  <link rel="modulepreload" href="/static/replay-events.js">
   <link rel="modulepreload" href="/static/replay-map.js">
   <link rel="modulepreload" href="/static/replay-fia-markers.js">
   <link rel="modulepreload" href="/static/availability-timeline.js">
@@ -54,6 +55,12 @@
       <header class="workspace-heading">
         <h1 id="view-title">Session Overview</h1>
         <p class="intro" id="view-intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
+        <div class="workspace-share">
+          <button type="button" class="secondary" id="share-analysis" disabled>Copy link</button>
+          <span id="share-status" role="status"></span>
+          <input id="share-link" aria-label="Analysis link" readonly hidden>
+        </div>
+        <p id="linked-selection-notice" class="empty" role="status" hidden></p>
       </header>
       <div id="session-controls">
         <form id="filters" class="card filters">
@@ -165,6 +172,22 @@
               <summary>DRS zone messages</summary>
               <ul id="replay-availability-zone-list"></ul>
             </details>
+          </section>
+          <section class="card replay-events" aria-labelledby="replay-events-title">
+            <header>
+              <h2 id="replay-events-title">Race events</h2>
+              <label>EVENT TYPE<select id="replay-event-filter">
+                <option value="all">All events</option>
+                <option value="safety-car">Safety Car</option>
+                <option value="vsc">Virtual Safety Car</option>
+                <option value="red-flag">Red flags</option>
+                <option value="pit">Followed driver’s pit visits</option>
+              </select></label>
+            </header>
+            <div class="replay-event-timeline" id="replay-event-timeline" role="group" aria-label="Events by replay lap" hidden></div>
+            <p id="replay-event-status" role="status" hidden></p>
+            <button type="button" class="secondary" id="replay-pit-retry" hidden>Retry pit visits</button>
+            <ul class="replay-event-list" id="replay-event-list" aria-label="Race events by time" hidden></ul>
           </section>
           <div class="replay-mode-switch" role="group" aria-label="Replay display">
             <button id="replay-mode-map" class="secondary" type="button" aria-pressed="true">Track map</button>

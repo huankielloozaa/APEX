@@ -278,7 +278,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
     });
   }
 
-  async function open(session, lap, nextLap) {
+  async function open(session, lap, nextLap, targetTime) {
     clearLap();
     if (!context) {
       setState("empty", "The map canvas is unavailable. Switch to Position history.");
@@ -289,7 +289,7 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
     if (!prefetched) prefetch?.controller.abort();
     prefetch = undefined;
     nextLocation = nextLap == null ? null : [session, nextLap];
-    retry.onclick = () => open(session, lap, nextLap);
+    retry.onclick = () => open(session, lap, nextLap, targetTime);
     let controller;
     try {
       let payload = cache.get(key);
@@ -308,8 +308,13 @@ export function createReplayMap({ request, driverLabel, followedNumber, onSnapsh
       data = { ...payload, tracks, startMs: Date.parse(payload.start) };
       seek.max = String(payload.duration_ms);
       if (!circuit.length) updateProjection();
-      paint(0);
       const notes = [];
+      const offset = targetTime == null ? 0 : targetTime - data.startMs;
+      const inWindow = offset >= 0 && offset <= data.duration_ms;
+      paint(inWindow ? offset : 0);
+      if (targetTime != null && (!inWindow || !tracks.some(([, samples]) => locationAt(samples, offset)))) {
+        notes.push("GPS samples are unavailable at the event time.");
+      }
       if (payload.partial) notes.push("Only the final 3 minutes of this lap are shown.");
       if (payload.stale) notes.push("Showing cached GPS data.");
       setState("ready", notes.join(" "));

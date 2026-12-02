@@ -2,7 +2,7 @@ def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
     for path in ("/", "/static/app.css", "/static/app.js", "/static/telemetry.js",
                  "/static/comparison.js", "/static/lap-analysis.js", "/static/tyre-strategy.js",
-                 "/static/replay.js", "/static/replay-map.js", "/static/championship.js",
+                 "/static/replay.js", "/static/replay-map.js", "/static/replay-events.js", "/static/championship.js",
                  "/static/availability-timeline.js", "/static/replay-fia-markers.js", "/static/apex-logo.png",
                  "/static/championship-progression.js", "/static/settings.js", "/static/theme.js"):
         response = api.get(path)

@@ -1,5 +1,6 @@
 import { chartGrid, chartText, chartTone, tone } from "./theme.js";
 import { createReplayMap } from "./replay-map.js";
+import { createReplayEvents } from "./replay-events.js";
 import { createAvailabilityTimeline } from "./availability-timeline.js";
 
 const get = (id) => document.getElementById(id);
@@ -10,7 +11,7 @@ const traceColours = [
   chartTone("#72d3ba", "#22734b"), chartTone("#a6cdff", "#00699d"),
 ];
 
-export function createRaceReplay({ request, options, driverCode, settings }) {
+export function createRaceReplay({ request, options, driverCode, settings, onSelection }) {
   const slider = get("replay-slider");
   const follow = get("replay-driver");
   const play = get("replay-play");
@@ -39,10 +40,19 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
   let mode = defaultMode;
   let snapshot;
   let tower;
+  let linkedSelection;
+  const driverLabel = (number) => driverCode(drivers.get(number) ?? { driver_number: number });
+  const raceEvents = createReplayEvents({
+    request, driverLabel,
+    onJump(index, time) {
+      pause();
+      showFrame(index, true, time);
+    },
+  });
   const replayMap = createReplayMap({
     request,
     playbackSpeed: () => settings.values.replaySpeed,
-    driverLabel: (number) => driverCode(drivers.get(number) ?? { driver_number: number }),
+    driverLabel,
     followedNumber: () => follow.value ? Number(follow.value) : null,
     onSnapshot: (positions, date) => renderSnapshot({ positions, date }),
     onState(state) {
@@ -103,7 +113,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       change === 0 ? "Position unchanged" : Math.abs(change) + (Math.abs(change) === 1 ? " position " : " positions ") + (change > 0 ? "gained" : "lost");
   }
 
-  function showFrame(index, loadMap = true) {
+  function showFrame(index, loadMap = true, targetTime) {
     clearTimeout(seekTimer);
     frameIndex = index;
     const frame = frames[index];
@@ -116,8 +126,10 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
     get("replay-lap").textContent = frame.lap_number;
     get("replay-change-heading").textContent = previousFrame ? "Δ VS L" + previousFrame.lap_number : "CHANGE";
     renderSnapshot(frame);
-    if (mode === "map" && loadMap) replayMap.open(session, frame.lap_number, frames[index + 1]?.lap_number);
+    raceEvents.updateCursor(index);
+    if (mode === "map" && loadMap) replayMap.open(session, frame.lap_number, frames[index + 1]?.lap_number, targetTime);
     else chart?.draw();
+    onSelection();
   }
 
   function renderSnapshot(frame) {
@@ -286,6 +298,17 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
         const driver = drivers.get(number) ?? { driver_number: number };
         return [number, [driverCode(driver), driver.driver?.full_name].filter(Boolean).join(" · ")];
       })]);
+      const messages = [];
+      if (linkedSelection?.driver) {
+        if (numbers.includes(Number(linkedSelection.driver))) follow.value = linkedSelection.driver;
+        else messages.push("The followed driver from the link is unavailable.");
+      }
+      const linkedLap = linkedSelection?.lap;
+      const index = linkedLap ? frames.findIndex((frame) => String(frame.lap_number) === linkedLap) : 0;
+      if (index < 0) messages.push("The replay lap from the link is unavailable. Showing the first recorded lap.");
+      if (linkedSelection?.mode === "history") updateModeControls("history");
+      if (linkedSelection?.mode === "map") updateModeControls("map");
+      linkedSelection = undefined;
       slider.max = String(frames.length - 1);
       slider.disabled = frames.length < 2;
       get("replay-lap-total").textContent = "/ " + frames.at(-1).lap_number;
@@ -293,10 +316,11 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       get("replay-last-lap").textContent = "LAP " + frames.at(-1).lap_number;
       result.hidden = false;
       availability.prepare(data.overtake ?? data.drs, frames.at(-1).date, data.overtake ? "Overtake" : "DRS");
+      raceEvents.prepare(session, frames, (data.overtake ?? data.drs)?.start, data.race_events);
+      if (follow.value) void raceEvents.follow(follow.value);
       pause();
-      showFrame(0);
+      showFrame(index < 0 ? 0 : index);
       if (mode === "history") drawHistory();
-      const messages = [];
       if (frames.length < frames.at(-1).lap_number) messages.push("Some lap snapshots are unavailable.");
       if (data.stale) messages.push("Showing cached replay data.");
       showStatus(messages.join(" "));
@@ -356,8 +380,10 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
   next.onclick = () => jump(frameIndex + 1);
   follow.onchange = () => {
     renderSnapshot(snapshot);
+    void raceEvents.follow(follow.value);
     if (mode === "map") replayMap.draw();
     else drawHistory();
+    onSelection();
   };
   mapMode.onclick = () => chooseMode("map");
   historyMode.onclick = () => chooseMode("history");
@@ -389,7 +415,7 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
   };
 
   return {
-    prepare(key, entries = []) {
+    prepare(key, entries = [], selection) {
       pause();
       clearTimeout(seekTimer);
       pending?.abort();
@@ -398,7 +424,9 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       chart = undefined;
       replayMap.reset();
       availability.prepare(null);
+      raceEvents.prepare(null, []);
       loaded = false;
+      linkedSelection = selection;
       session = key;
       drivers = new Map(entries.map((entry) => [entry.driver_number, entry]));
       frames = [];
@@ -418,6 +446,9 @@ export function createRaceReplay({ request, options, driverCode, settings }) {
       if (playing && mode === "history") startHistoryTimer();
     },
     redrawMap: replayMap.redraw,
+    selection: () => frames.length ? { lap: frames[frameIndex].lap_number, driver: follow.value, mode } : {
+      lap: linkedSelection?.lap, driver: linkedSelection?.driver, mode: linkedSelection?.mode,
+    },
     open,
     pause,
   };

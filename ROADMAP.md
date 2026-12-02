@@ -4,19 +4,19 @@ APEX 1.0 includes all major views, from Telemetry to Settings. The next mileston
 
 ## 1. Race Replay events
 
-- [ ] Fetch Race Control messages for Safety Car, VSC, and red flags. Keep the original timestamps and message text.
-- [ ] Load pit visits from OpenF1 for the driver selected in **Follow driver**.
-- [ ] Add events to the replay timeline, with filters by event type and a keyboard-accessible event list.
-- [ ] Jump to the matching lap and time when GPS samples are available. In **Position history**, jump to the matching lap.
+- [x] Fetch Race Control messages for Safety Car, VSC, and red flags. Keep the original timestamps and message text.
+- [x] Load pit visits from OpenF1 for the driver selected in **Follow driver**.
+- [x] Add events to the replay timeline, with filters by event type and a keyboard-accessible event list.
+- [x] Jump to the matching lap and time when GPS samples are available. In **Position history**, jump to the matching lap.
 
 **Done when** you can jump to a Safety Car deployment and a selected driver's pit visit in the 2023 Singapore Grand Prix, with the map and timing tower showing the same moment.
 
 ## 2. Shareable analysis links
 
-- [ ] Store the selected tab, season, Grand Prix, and session in the URL.
-- [ ] Include the driver and lap for Telemetry, both laps for Driver Comparison, and the replay lap and followed driver for Race Replay.
-- [ ] Add **Copy link** and restore the view when a link is opened or the page is refreshed.
-- [ ] Handle links to sessions or laps that are unavailable from the source. Keep the context that can be restored and explain what is missing.
+- [x] Store the selected tab, season, Grand Prix, and session in the URL.
+- [x] Include the driver and lap for Telemetry, both laps for Driver Comparison, and the replay lap and followed driver for Race Replay.
+- [x] Add **Copy link** and restore the view when a link is opened or the page is refreshed.
+- [x] Handle links to sessions or laps that are unavailable from the source. Keep the context that can be restored and explain what is missing.
 
 **Done when** a link opened in a new tab restores the selected lap or comparison with the filters already in place.
 

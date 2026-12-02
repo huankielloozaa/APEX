@@ -6,7 +6,7 @@ from backend.services.championship import get_championship, get_points_progressi
 from backend.services.overview import (
     catalogue, completed, get_circuit, get_driver_laps, get_overview, get_session_weather, timestamp,
 )
-from backend.services.replay import RACE_NAMES, get_race_replay, get_replay_locations
+from backend.services.replay import RACE_NAMES, get_race_replay, get_replay_locations, get_replay_pits
 from backend.services.telemetry import get_lap_speed
 from backend.services.tyres import get_tyre_strategy
 
@@ -135,6 +135,15 @@ async def replay_locations(lap_number: LapNumber, request: Request, completed_se
     if data is None:
         raise HTTPException(404, "Timing boundaries for this lap are unavailable.")
     return data
+
+
+@router.get("/sessions/{key}/replay/drivers/{driver_number}/pit")
+async def replay_pits(driver_number: DriverNumber, request: Request, completed_session: CompletedSession):
+    """Return timestamped pit visits for the followed driver in a replay."""
+    session, stale = completed_session
+    if session.get("session_name") not in RACE_NAMES:
+        raise HTTPException(422, "Race Replay is available for races and sprints.")
+    return await get_replay_pits(request.app.state.source, session["session_key"], driver_number, stale)
 
 
 @router.get("/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed")

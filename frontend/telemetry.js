@@ -134,7 +134,7 @@ export function resetTelemetry() {
   driverSelect.onchange = lapSelect.onchange = previous.onclick = next.onclick = null;
 }
 
-export function prepareTelemetry(sessionKey, entries, fastestLap, { request, options, lapTime }) {
+export function prepareTelemetry(sessionKey, entries, fastestLap, { request, options, lapTime, linked, onSelection, onMissing }) {
   if (!entries.length) return;
 
   const byDriver = new Map(entries.map((entry) => [String(entry.driver_number), entry]));
@@ -142,10 +142,18 @@ export function prepareTelemetry(sessionKey, entries, fastestLap, { request, opt
   const driverName = (entry) => entry.driver?.name_acronym ?? "#" + entry.driver_number;
   let laps = [];
   let opened = false;
+  let requestedLap = linked?.lap;
   options(driverSelect, entries.map((entry) => [
     entry.driver_number, [driverName(entry), entry.driver?.full_name].filter(Boolean).join(" · "),
   ]));
   if (byDriver.has(sessionBestDriver)) driverSelect.value = sessionBestDriver;
+  if (linked?.driver) {
+    if (byDriver.has(linked.driver)) driverSelect.value = linked.driver;
+    else {
+      requestedLap = undefined;
+      onMissing("The telemetry driver from the link is unavailable.");
+    }
+  }
   options(lapSelect, []);
   previous.disabled = next.disabled = true;
   controls.hidden = false;
@@ -155,6 +163,7 @@ export function prepareTelemetry(sessionKey, entries, fastestLap, { request, opt
     if (index < 0) return;
     clearSelection();
     const lap = laps[index];
+    onSelection();
     const driver = byDriver.get(driverSelect.value);
     previous.disabled = index === 0;
     next.disabled = index === laps.length - 1;
@@ -223,6 +232,8 @@ export function prepareTelemetry(sessionKey, entries, fastestLap, { request, opt
       if (controller.signal.aborted) return;
       laps = data.laps;
       if (!laps.length) {
+        requestedLap = undefined;
+        onSelection();
         status.textContent = "No laps are available for this driver.";
         return;
       }
@@ -237,7 +248,10 @@ export function prepareTelemetry(sessionKey, entries, fastestLap, { request, opt
         "Lap " + lap.lap_number + " · " + (lap.lap_duration == null ? "Time unavailable" : lapTime(lap.lap_duration))
           + (lap === sessionBest ? " · Session fastest" : ""),
       ]));
-      lapSelect.value = String((sessionBest ?? fastest ?? laps[0]).lap_number);
+      const requested = laps.find((lap) => String(lap.lap_number) === requestedLap);
+      if (requestedLap && !requested) onMissing("The telemetry lap from the link is unavailable. Showing an available lap.");
+      requestedLap = undefined;
+      lapSelect.value = String((requested ?? sessionBest ?? fastest ?? laps[0]).lap_number);
       await loadLap();
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -257,13 +271,21 @@ export function prepareTelemetry(sessionKey, entries, fastestLap, { request, opt
     loadLap();
   }
 
-  driverSelect.onchange = loadLaps;
+  driverSelect.onchange = () => {
+    requestedLap = undefined;
+    const loading = loadLaps();
+    onSelection();
+    return loading;
+  };
   lapSelect.onchange = loadLap;
   previous.onclick = () => step(-1);
   next.onclick = () => step(1);
-  return () => {
-    if (opened) return;
-    opened = true;
-    loadLaps();
+  return {
+    open() {
+      if (opened) return;
+      opened = true;
+      return loadLaps();
+    },
+    selection: () => ({ driver: driverSelect.value, lap: lapSelect.value || requestedLap }),
   };
 }

@@ -42,13 +42,18 @@ def position_events(position_rows):
     return events
 
 
-async def system_availability(source, key, system):
-    states = {f"{system} ENABLED": True, f"{system} DISABLED": False}
+def event_timestamp(value):
+    if not isinstance(value, str):
+        return None
     try:
-        rows, stale = await source.get("race_control", session_key=key)
-    except SourceError:
-        return {"events": [], "unavailable": True, "stale": False}
+        date = timestamp(value)
+    except ValueError:
+        return None
+    return date if date.tzinfo is not None else None
 
+
+def system_availability(rows, system, stale):
+    states = {f"{system} ENABLED": True, f"{system} DISABLED": False}
     events = []
     zones = []
     for row in rows:
@@ -58,11 +63,8 @@ async def system_availability(source, key, system):
         if ((message not in states and zone is None) or not isinstance(provided_date, str) or row.get("driver_number") is not None
                 or row.get("sector") is not None or row.get("scope") not in (None, "Track")):
             continue
-        try:
-            date = timestamp(provided_date)
-        except ValueError:
-            continue
-        if date.tzinfo is None:
+        date = event_timestamp(provided_date)
+        if date is None:
             continue
         if message in states:
             events.append((date, states[message]))
@@ -82,11 +84,40 @@ async def system_availability(source, key, system):
     return result
 
 
+def race_control_events(rows):
+    events = {}
+    for row in rows:
+        date = event_timestamp(row.get("date"))
+        message = row.get("message")
+        if date is None or not isinstance(message, str) or not message.strip():
+            continue
+        if row.get("driver_number") is not None or row.get("sector") is not None or row.get("scope") not in (None, "Track"):
+            continue
+        kind = None
+        normalized = message.strip().upper()
+        if row.get("flag") == "RED":
+            kind = "red-flag"
+        elif row.get("category") == "SafetyCar":
+            if normalized.startswith(("VIRTUAL SAFETY CAR", "VSC ")):
+                kind = "vsc"
+            elif normalized.startswith("SAFETY CAR"):
+                kind = "safety-car"
+        if kind:
+            events.setdefault((date, kind, message), {"date": row["date"], "kind": kind, "message": message})
+    return [event for _, event in sorted(events.items())]
+
+
 async def get_race_replay(source, key, stale, *, session_start, system):
-    (laps, laps_stale), (position_rows, positions_stale), availability = await asyncio.gather(
+    async def get_race_control():
+        try:
+            return await source.get("race_control", session_key=key)
+        except SourceError:
+            return None, False
+
+    (laps, laps_stale), (position_rows, positions_stale), (control, control_stale) = await asyncio.gather(
         source.get("laps", session_key=key),
         source.get("position", session_key=key),
-        system_availability(source, key, system),
+        get_race_control(),
     )
     events = position_events(position_rows)
     frames = []
@@ -110,11 +141,28 @@ async def get_race_replay(source, key, stale, *, session_start, system):
                     for driver, position in sorted(positions.items(), key=lambda pair: (pair[1], pair[0]))
                 ],
             })
+    availability = system_availability(control, system, control_stale) if control is not None else {
+        "events": [], "unavailable": True, "stale": False,
+    }
     return {
         "frames": frames,
         "stale": stale or laps_stale or positions_stale,
         system.lower(): {"start": session_start, **availability},
+        "race_events": {"events": race_control_events(control or []), "unavailable": control is None, "stale": control_stale},
     }
+
+
+async def get_replay_pits(source, key, driver, stale):
+    rows, pits_stale = await source.get("pit", session_key=key)
+    events = {}
+    for row in rows:
+        date = event_timestamp(row.get("date"))
+        if row.get("driver_number") != driver or date is None:
+            continue
+        lap = row.get("lap_number")
+        lap = lap if type(lap) is int and lap > 0 else None
+        events.setdefault((date, lap or 0), {"date": row["date"], "kind": "pit", "lap_number": lap})
+    return {"events": [event for _, event in sorted(events.items())], "stale": stale or pits_stale}
 
 
 def lap_window(laps, lap_number):

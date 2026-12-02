@@ -10,7 +10,7 @@ function node(tag, value) {
   return element;
 }
 
-export function createChampionship({ request, options, years }) {
+export function createChampionship({ request, options, years, onSelection }) {
   const season = get("championship-season");
   const round = get("championship-round");
   const driverMode = get("championship-drivers");
@@ -193,6 +193,7 @@ export function createChampionship({ request, options, years }) {
 
   async function loadStandings() {
     if (!round.value) return;
+    onSelection();
     updateRoundRail();
     progression.setRound(round.value);
     const controller = begin();
@@ -213,7 +214,7 @@ export function createChampionship({ request, options, years }) {
     }
   }
 
-  async function loadRounds() {
+  async function loadRounds(preferredRound) {
     const controller = begin();
     progression.reset();
     const { signal } = controller;
@@ -237,7 +238,7 @@ export function createChampionship({ request, options, years }) {
           number: String(rounds.size + 1).padStart(2, "0"),
         });
       }
-      renderRoundControls([...rounds.keys()].at(-1));
+      renderRoundControls(rounds.has(preferredRound) ? preferredRound : [...rounds.keys()].at(-1));
       if (!rounds.size) {
         showStatus("No completed Grand Prix races are available for this season.", loadRounds);
         return;
@@ -251,11 +252,12 @@ export function createChampionship({ request, options, years }) {
   }
 
   options(season, years.map((year) => [year, year]));
-  season.onchange = loadRounds;
+  season.onchange = () => loadRounds();
   round.onchange = loadStandings;
   driverMode.onchange = constructorMode.onchange = () => {
     renderRoundControls(round.value);
     render();
+    onSelection();
   };
   roundTrack.onkeydown = (event) => {
     const keys = [...roundButtons.keys()];
@@ -270,11 +272,18 @@ export function createChampionship({ request, options, years }) {
     }
   };
   return {
-    open(defaultSeason) {
+    open(defaultSeason, linked) {
       if (opened) return;
       opened = true;
       if (years.includes(Number(defaultSeason))) season.value = String(defaultSeason);
-      return loadRounds();
+      if (linked?.mode === "constructors") constructorMode.checked = true;
+      return loadRounds(linked?.session);
     },
+    selection: () => ({
+      season: season.value,
+      meeting: rounds.get(round.value)?.meetingKey,
+      session: round.value,
+      mode: driverMode.checked ? "drivers" : "constructors",
+    }),
   };
 }

@@ -15,6 +15,8 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Explore the circuit through a trace based on recorded car positions.
 - Open **Race Replay** in a completed race or sprint to watch car locations animate on a map that adapts to narrow and high-density screens. While playing, APEX fetches the next lap's GPS samples in the background. Switch to **Position history** for lap-by-lap playback. The timing tower follows the active view and the lap boundaries are approximate. Change the playback speed to 6×, 12×, or 24× from the replay controls.
 - Race Replay shows the availability reported by Race Control for **DRS** through 2025 and **Overtake** from 2026. Individual DRS zone messages appear below the timeline. The 2026 Qatar map also offers approximate FIA markers for normal-grip Straight Mode and the Overtake detection and activation lines.
+- Use **Race events** to jump to Safety Car, VSC, and red flag messages on the replay timeline. Select a driver in **Follow driver** to add their pit visits. Track map seeks to the event time when available, and Position history opens the corresponding lap.
+- Use **Copy link** to share the current session and tab. Links remember the selected Telemetry lap, both Driver Comparison laps, or the Race Replay lap and followed driver.
 - Open **Championship** to view the standings after a selected Grand Prix. Use the numbered round cards or select a Grand Prix on the chart to update the standings. The crown marks the officially confirmed title round and the champion from that round onward.
 - In **Championship**, compare total points or the gap to each round's leader for up to three drivers or constructors. Each comparison card shows the points total and the change since the previous Grand Prix. Drivers already in the standings who missed the selected race can still be identified using earlier race or sprint records from the same season.
 - Open **Driver Comparison** to overlay the speed of two drivers on timed laps with a recorded start. Pick laps separately or select a lap number available for both drivers. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
@@ -107,10 +109,8 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 
 ## Roadmap
 
-1. Add clickable Race Replay events for Safety Car, VSC, red flags, and pit visits.
-2. Add shareable links that restore a specific session and analysis.
-3. Connect replay events with Telemetry, Lap Analysis, and Tyre Strategy.
-4. Verify the complete workflow on desktop and mobile, then refresh the documentation.
+1. Connect replay events with Telemetry, Lap Analysis, and Tyre Strategy.
+2. Verify the complete workflow on desktop and mobile, then refresh the documentation and screenshots.
 
 See the [step-by-step roadmap](ROADMAP.md) for milestones and completion criteria. Per-driver Active Aero and Overtake charts depend on a [verified telemetry source](PROGRESS.md#active-aero-and-overtake-mode).
 

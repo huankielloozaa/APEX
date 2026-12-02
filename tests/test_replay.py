@@ -14,7 +14,7 @@ def test_race_replay_uses_only_positions_recorded_by_each_lap_boundary(client, m
     ])
     response = api.get("/api/v1/sessions/42/replay")
     assert response.status_code == 200
-    assert response.json() == {"stale": False, "drs": {
+    assert response.json() == {"stale": False, "race_events": {"events": [], "unavailable": False, "stale": False}, "drs": {
         "start": session_record["date_start"], "events": [], "unavailable": False, "stale": False,
     }, "frames": [
         {"lap_number": 1, "date": "2024-06-02T13:01:20+00:00", "positions": [
@@ -94,6 +94,43 @@ def test_2026_replay_keeps_positions_if_race_control_fails(client, monkeypatch, 
     assert result.json()["frames"]
     assert result.json()["overtake"]["unavailable"] is True
     assert result.json()["overtake"]["events"] == []
+    assert result.json()["race_events"] == {"events": [], "unavailable": True, "stale": False}
+
+
+def test_replay_preserves_and_sorts_track_incident_messages(client, monkeypatch, source_data):
+    api, _, calls = client
+    monkeypatch.setitem(source_data, "position", [])
+    safety_car = {"date": "2024-06-02T13:02:00Z", "category": "SafetyCar", "message": "SAFETY CAR DEPLOYED"}
+    vsc = {"date": "2024-06-02T13:01:01+00:00", "category": "SafetyCar", "message": "VSC ENDING"}
+    red = {"date": "2024-06-02T13:01:00Z", "flag": "RED", "scope": "Track", "message": "RED FLAG"}
+    monkeypatch.setitem(source_data, "race_control", [
+        safety_car, vsc, red, safety_car,
+        dict(red, flag="YELLOW"), dict(red, scope="Sector", sector=2), dict(vsc, date="invalid"),
+        dict(safety_car, driver_number=44), {"date": red["date"], "message": "DRS DISABLED"},
+    ])
+    replay = api.get("/api/v1/sessions/42/replay").json()
+    assert replay["race_events"] == {
+        "events": [dict(date=row["date"], kind=kind, message=row["message"])
+                   for row, kind in [(red, "red-flag"), (vsc, "vsc"), (safety_car, "safety-car")]],
+        "unavailable": False, "stale": False,
+    }
+    assert replay["drs"]["events"]
+    assert sum(call.url.path.endswith("/race_control") for call in calls) == 1
+
+
+def test_replay_pit_visits_use_timestamps_and_share_source_cache(client, monkeypatch, source_data):
+    api, _, calls = client
+    first = {"driver_number": 44, "date": "2024-06-02T13:01:01.234Z", "lap_number": 2}
+    second = {"driver_number": 16, "date": "2024-06-02T13:01:05Z", "lap_number": 2}
+    other = {"driver_number": 44, "date": "2024-06-02T13:01:07Z"}
+    monkeypatch.setitem(source_data, "pit", [other, second, first, first, dict(first, date=None)])
+    base = "/api/v1/sessions/42/replay/drivers/"
+    assert api.get(base + "44/pit").json()["events"] == [
+        {"date": first["date"], "kind": "pit", "lap_number": 2},
+        {"date": other["date"], "kind": "pit", "lap_number": None},
+    ]
+    assert api.get(base + "16/pit").json()["events"] == [{"date": second["date"], "kind": "pit", "lap_number": 2}]
+    assert sum(call.url.path.endswith("/pit") for call in calls) == 1
 
 
 def test_replay_map_groups_samples_and_keeps_lap_timing_and_position_changes(client, monkeypatch, source_data, session_record):
