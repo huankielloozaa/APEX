@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=19">
-  <script type="module" src="/static/app.js?v=23"></script>
+  <link rel="stylesheet" href="/static/app.css?v=22">
+  <script type="module" src="/static/app.js?v=26"></script>
 </head>
 <body>
   <aside>
@@ -308,14 +308,15 @@
           </div>
         </div>
         <div class="card championship-rail" id="championship-rail" hidden>
-          <div class="championship-rounds">
+          <div class="championship-rail-header">
             <small>COMPLETED GRAND PRIX</small>
-            <div id="championship-round-track" role="group" aria-label="Completed Grand Prix rounds"></div>
+            <strong id="championship-rail-current"></strong>
           </div>
           <button type="button" class="secondary championship-title-jump" id="championship-title-jump" hidden>
             <span class="championship-crown" aria-hidden="true"></span>
             <span id="championship-title-jump-label"></span>
           </button>
+          <div id="championship-round-track" role="group" aria-label="Completed Grand Prix rounds"></div>
         </div>
         <div class="analysis-status">
           <p id="championship-status" role="status" hidden></p>
@@ -334,6 +335,50 @@
           <div class="championship-leader-numbers">
             <div><small>POINTS</small><strong id="championship-leader-points"></strong></div>
             <div><small>LEAD OVER P2</small><strong id="championship-leader-advantage"></strong></div>
+          </div>
+        </section>
+        <section id="championship-progression" class="card championship-progression" aria-labelledby="championship-progression-title" hidden>
+          <header class="championship-progression-header">
+            <h2 id="championship-progression-title">Points progression</h2>
+            <div class="championship-chart-metric" role="group" aria-label="Points chart metric">
+              <button type="button" class="secondary" id="championship-total-mode" aria-pressed="true">Total points</button>
+              <button type="button" class="secondary" id="championship-gap-mode" aria-pressed="false">Gap to leader</button>
+            </div>
+          </header>
+          <div class="championship-progression-toolbar">
+            <div class="championship-progression-round">
+              <button type="button" class="secondary" id="championship-chart-prev" aria-label="Previous round">‹</button>
+              <strong id="championship-chart-round" aria-live="polite"></strong>
+              <button type="button" class="secondary" id="championship-chart-next" aria-label="Next round">›</button>
+            </div>
+            <button type="button" class="secondary" id="championship-progression-title-marker" hidden></button>
+          </div>
+          <div class="championship-series">
+            <label class="championship-series-card">
+              <select id="championship-series-1" aria-label="First comparison entry"></select>
+              <span class="championship-series-stats" id="championship-series-stats-1" hidden>
+                <strong id="championship-series-points-1"></strong><small id="championship-series-change-1"></small>
+              </span>
+            </label>
+            <label class="championship-series-card">
+              <select id="championship-series-2" aria-label="Second comparison entry"></select>
+              <span class="championship-series-stats" id="championship-series-stats-2" hidden>
+                <strong id="championship-series-points-2"></strong><small id="championship-series-change-2"></small>
+              </span>
+            </label>
+            <label class="championship-series-card">
+              <select id="championship-series-3" aria-label="Third comparison entry"></select>
+              <span class="championship-series-stats" id="championship-series-stats-3" hidden>
+                <strong id="championship-series-points-3"></strong><small id="championship-series-change-3"></small>
+              </span>
+            </label>
+          </div>
+          <div class="analysis-status championship-progression-notes">
+            <p id="championship-progression-status" role="status" hidden></p>
+            <button type="button" class="secondary" id="championship-progression-retry" hidden>Retry history</button>
+          </div>
+          <div class="plot championship-progression-plot" id="championship-progression-plot" hidden>
+            <canvas id="championship-progression-chart" role="img" aria-label="Cumulative championship points by Grand Prix. Use the Grand Prix selector to choose a round with the keyboard."></canvas>
           </div>
         </section>
         <section id="championship-table" class="card" aria-labelledby="championship-table-title" hidden>

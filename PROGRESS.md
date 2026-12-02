@@ -42,12 +42,13 @@ Mapa odtwarza rzeczywiste próbki pozycji samochodów, gdy są dostępne, przy p
 
 ## Klasyfikacja mistrzostw
 
-Championship pokazuje klasyfikację kierowców i konstruktorów po wybranym Grand Prix. Punkty i kolejność pochodzą z gotowej klasyfikacji OpenF1. Różnica do lidera jest liczona z tych sum.
+Championship pokazuje klasyfikację kierowców i konstruktorów po wybranym Grand Prix. Pasek rund pokazuje numer i nazwę każdego GP. Punkty i kolejność pochodzą z gotowej klasyfikacji OpenF1. Różnica do lidera jest liczona z tych sum. Gdy w składzie wybranego wyścigu brakuje kierowcy z klasyfikacji, jego dane mogą pochodzić z ostatniego wcześniejszego wyścigu lub sprintu tego sezonu.
 
 Złota korona i wyróżnienie rundy opierają się na potwierdzeniach Formula 1. Karta pokazuje status mistrza od rundy zdobycia tytułu, a we wcześniejszych rundach wyróżnia lidera.
 
+Wykres porównuje sumę punktów lub stratę do lidera dla maksymalnie trzech kierowców lub konstruktorów. Karty pokazują dorobek i zmianę punktów od poprzedniego Grand Prix. Rundę można wybrać na wykresie lub przyciskami, a złoty przycisk przenosi do rundy zdobycia tytułu. Brak danych zostawia przerwę w przebiegu.
+
 ## Co dalej
 
-- Championship — wykres narastania punktów między rundami.
 - Settings — lokalne preferencje, m.in. jednostki i szybkość odtwarzania.
 - Active Aero i Overtake Mode — sprawdzić, czy pojawią się wiarygodne dane z rzeczywistymi stanami, i wtedy rozważyć dodanie wykresów.

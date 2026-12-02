@@ -3,7 +3,7 @@ import { renderComparison, speedByDistance } from "./comparison.js?v=3";
 import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=6";
 import { createTyreStrategy } from "./tyre-strategy.js?v=2";
 import { createRaceReplay } from "./replay.js?v=3";
-import { createChampionship } from "./championship.js?v=2";
+import { createChampionship } from "./championship.js?v=5";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");

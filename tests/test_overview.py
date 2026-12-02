@@ -69,6 +69,13 @@ def client(tmp_path):
         if endpoint in failures:
             return httpx.Response(failures[endpoint], headers={"Retry-After": "30"})
         rows = DATA[endpoint]
+        if endpoint == "drivers":
+            rows = [
+                row for row in rows
+                if all(field not in row or not request.url.params.get_list(field)
+                       or str(row[field]) in request.url.params.get_list(field)
+                       for field in ("driver_number", "session_key"))
+            ]
         if endpoint == "laps":
             rows = [
                 row for row in rows
@@ -85,9 +92,10 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=19", "/static/app.js?v=23", "/static/telemetry.js?v=5",
+    for path in ("/", "/static/app.css?v=22", "/static/app.js?v=26", "/static/telemetry.js?v=5",
                  "/static/comparison.js?v=3", "/static/lap-analysis.js?v=6", "/static/tyre-strategy.js?v=2",
-                 "/static/replay.js?v=3", "/static/replay-map.js?v=1", "/static/championship.js?v=2"):
+                 "/static/replay.js?v=3", "/static/replay-map.js?v=1", "/static/championship.js?v=5",
+                 "/static/championship-progression.js?v=2"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -131,6 +139,41 @@ def test_championship_uses_post_race_points_and_source_order(client, monkeypatch
     ]
 
 
+def test_championship_identifies_absent_drivers_using_only_earlier_races_and_sprints(client, monkeypatch):
+    api, _, calls = client
+    earlier = dict(SESSION, session_key=41, meeting_key=6,
+                   date_start="2024-05-26T13:00:00Z", date_end="2024-05-26T15:00:00Z")
+    sprint = dict(SESSION, session_key=39, session_name="Sprint",
+                  date_start="2024-06-01T13:00:00Z", date_end="2024-06-01T14:00:00Z")
+    practice = dict(sprint, session_key=38, session_name="Practice 1")
+    later = dict(SESSION, session_key=43, meeting_key=8,
+                 date_start="2024-06-09T13:00:00Z", date_end="2024-06-09T15:00:00Z")
+    monkeypatch.setitem(DATA, "sessions", [SESSION, sprint, earlier, practice, later])
+    monkeypatch.setitem(DATA, "meetings", [
+        {"meeting_key": row["meeting_key"], "date_start": row["date_start"]}
+        for row in (earlier, SESSION, later)
+    ])
+    monkeypatch.setitem(DATA, "drivers", [
+        {"session_key": 42, "driver_number": 44, "full_name": "Current driver"},
+        {"session_key": 41, "driver_number": 16, "full_name": "Absent driver", "team_name": "Old team"},
+        {"session_key": 39, "driver_number": 16, "full_name": "Absent driver",
+         "name_acronym": "ABS", "team_name": "Recent team", "team_colour": "A1B2C3"},
+        {"session_key": 43, "driver_number": 16, "full_name": "Absent driver", "team_name": "Later team"},
+        {"session_key": 38, "driver_number": 55, "full_name": "Practice driver"},
+        {"session_key": 43, "driver_number": 55, "full_name": "Later driver"},
+    ])
+    response = api.get("/api/v1/sessions/42/championship")
+    assert response.status_code == 200
+    drivers = response.json()["drivers"]
+    assert [(row["driver_number"], row["name"], row["team"]) for row in drivers] == [
+        (44, "Current driver", None), (16, "Absent driver", "Recent team"), (55, None, None),
+    ]
+    assert drivers[1]["code"] == "ABS"
+    assert drivers[1]["colour"] == "A1B2C3"
+    fallback = next(call for call in calls if call.url.params.get_list("session_key") == ["39", "41"])
+    assert fallback.url.params.get_list("driver_number") == ["16", "55"]
+
+
 def test_championship_keeps_driver_standings_if_constructors_are_unavailable(client):
     api, failures, _ = client
     failures["championship_teams"] = 502
@@ -148,6 +191,43 @@ def test_championship_does_not_use_sprint_only_standings(client, monkeypatch):
     monkeypatch.setitem(DATA, "sessions", [dict(SESSION, session_name="Sprint")])
     assert api.get("/api/v1/sessions/42/championship").status_code == 422
     assert all("championship" not in call.url.path for call in calls)
+
+
+def test_championship_progression_batches_only_races_and_keeps_missing_rounds(client, monkeypatch):
+    api, _, calls = client
+    second = dict(SESSION, session_key=43, meeting_key=8,
+                  date_start="2024-06-09T13:00:00Z", date_end="2024-06-09T15:00:00Z")
+    sprint = dict(SESSION, session_key=44, session_name="Sprint")
+    monkeypatch.setitem(DATA, "sessions", [second, sprint, SESSION])
+    monkeypatch.setitem(DATA, "meetings", [
+        {"meeting_key": 8, "meeting_name": "Second GP", "date_start": second["date_start"]},
+        {"meeting_key": 7, "meeting_name": "First GP", "date_start": SESSION["date_start"]},
+    ])
+    monkeypatch.setitem(DATA, "championship_drivers", [
+        {"session_key": 42, "driver_number": 44, "points_current": 0, "position_current": 2},
+        {"session_key": 42, "driver_number": 16, "points_current": 47.5, "position_current": 1},
+        {"session_key": 44, "driver_number": 44, "points_current": 90},
+    ])
+    response = api.get("/api/v1/seasons/2024/championship/drivers/progression")
+    assert response.status_code == 200
+    assert response.json() == {"rounds": [
+        {"session_key": 42, "points": {"44": 0, "16": 47.5}, "leader_points": 47.5},
+        {"session_key": 43, "points": {}, "leader_points": None},
+    ], "stale": False, "retryable": False}
+    request = next(call for call in calls if call.url.path.endswith("/championship_drivers"))
+    assert request.url.params.get_list("session_key") == ["42", "43"]
+
+
+def test_constructor_progression_preserves_provider_names(client, monkeypatch):
+    api, _, _ = client
+    monkeypatch.setitem(DATA, "championship_teams", [
+        {"session_key": 42, "team_name": "First team", "points_current": 191.5},
+    ])
+    response = api.get("/api/v1/seasons/2024/championship/constructors/progression")
+    assert response.status_code == 200
+    assert response.json()["rounds"] == [
+        {"session_key": 42, "points": {"First team": 191.5}, "leader_points": None},
+    ]
 
 
 def test_overview_with_cache(client):

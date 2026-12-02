@@ -1,3 +1,5 @@
+import { createChampionshipProgression } from "./championship-progression.js?v=2";
+
 const get = (id) => document.getElementById(id);
 const pointsFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
 const roundDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
@@ -27,6 +29,7 @@ export function createChampionship({ request, options, years }) {
   let opened = false;
   let data;
   let catalogueStale = false;
+  const progression = createChampionshipProgression({ request, options, pointsFormat, selectRound });
 
   function showStatus(message = "", retryAction = null) {
     status.textContent = message;
@@ -65,6 +68,10 @@ export function createChampionship({ request, options, years }) {
       else button.removeAttribute("aria-current");
     }
     const active = roundButtons.get(round.value);
+    const event = rounds.get(round.value);
+    get("championship-rail-current").textContent = event
+      ? "R" + event.number + " · " + event.name + " · " + roundDate.format(new Date(event.session.date_start))
+      : "";
     if (active && roundTrack.clientWidth) {
       const start = active.offsetLeft;
       const end = start + active.offsetWidth;
@@ -84,7 +91,7 @@ export function createChampionship({ request, options, years }) {
   function renderRoundControls(selected) {
     const title = titleRound();
     options(round, [...rounds].map(([key, event]) => [
-      key, event.name + (key === title?.key ? " · Title clinched" : ""),
+      key, "R" + event.number + " · " + event.name + (key === title?.key ? " · Title clinched" : ""),
     ]));
     if (rounds.has(selected)) round.value = selected;
     rail.hidden = !rounds.size;
@@ -93,8 +100,16 @@ export function createChampionship({ request, options, years }) {
       button.type = "button";
       button.className = "championship-round-marker";
       if (key === title?.key) button.classList.add("championship-title-marker");
-      button.title = event.name + (key === title?.key ? " · Title clinched" : "");
+      button.title = "Round " + Number(event.number) + " · " + event.name + (key === title?.key ? " · Title clinched" : "");
       button.setAttribute("aria-label", button.title);
+      const number = node("small", "R" + event.number);
+      if (key === title?.key) {
+        const crown = node("span", "");
+        crown.className = "championship-crown";
+        crown.setAttribute("aria-hidden", "true");
+        number.append(crown);
+      }
+      button.append(number, node("span", event.name.replace(/ Grand Prix$/, "")));
       button.onclick = () => selectRound(key);
       return [key, button];
     }));
@@ -160,11 +175,20 @@ export function createChampionship({ request, options, years }) {
       "No constructor standings were returned for this round.";
     get("championship-empty").hidden = !!rows.length;
     card.hidden = false;
+    progression.configure({
+      year: season.value,
+      kind: drivers ? "drivers" : "constructors",
+      rounds,
+      titleKey: titleRound()?.key,
+      round: round.value,
+      rows,
+    });
   }
 
   async function loadStandings() {
     if (!round.value) return;
     updateRoundRail();
+    progression.setRound(round.value);
     const controller = begin();
     const { signal } = controller;
     showStatus("Loading championship standings…");
@@ -185,6 +209,7 @@ export function createChampionship({ request, options, years }) {
 
   async function loadRounds() {
     const controller = begin();
+    progression.reset();
     const { signal } = controller;
     rounds = new Map();
     roundButtons = new Map();
@@ -200,7 +225,10 @@ export function createChampionship({ request, options, years }) {
       for (const event of catalogue.events) {
         const race = event.sessions.find((session) => session.session_name === "Race");
         if (race) rounds.set(String(race.session_key), {
-          name: event.meeting_name, session: race, meetingKey: event.meeting_key,
+          name: event.meeting_name,
+          session: race,
+          meetingKey: event.meeting_key,
+          number: String(rounds.size + 1).padStart(2, "0"),
         });
       }
       renderRoundControls([...rounds.keys()].at(-1));

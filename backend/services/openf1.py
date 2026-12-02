@@ -4,7 +4,7 @@ import logging
 from collections import deque
 from math import ceil
 from time import monotonic, time
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import httpx
 
@@ -40,7 +40,7 @@ class OpenF1:
             self.starts.append(now)
 
     async def get(self, endpoint, *, ttl=604800, window=None, **filters):
-        query = "&".join(f"{key}={value}" for key, value in sorted(filters.items()))
+        query = urlencode(sorted(filters.items()), doseq=True)
         if window:
             start, end = [quote(value, safe="") for value in window]
             query += f"&date%3E={start}&date%3C={end}"

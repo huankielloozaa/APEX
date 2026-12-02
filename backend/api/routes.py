@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Path, Request
 
-from backend.services.championship import get_championship
+from backend.services.championship import get_championship, get_points_progression
 from backend.services.overview import catalogue, completed, get_circuit, get_driver_laps, get_overview, timestamp
 from backend.services.replay import RACE_NAMES, get_race_replay, get_replay_locations
 from backend.services.telemetry import get_lap_speed
@@ -11,16 +11,27 @@ from backend.services.tyres import get_tyre_strategy
 
 router = APIRouter(prefix="/api/v1")
 Key = Annotated[int, Path(gt=0)]
+Season = Annotated[int, Path(ge=2023)]
 
 
 @router.get("/seasons/{year}")
-async def seasons(year: Annotated[int, Path(ge=2023)], request: Request):
+async def seasons(year: Season, request: Request):
     """List events with completed sessions for a season."""
     if year > datetime.now(UTC).year:
         raise HTTPException(422, "Choose a season from 2023 through the current year.")
     data = await catalogue(request.app.state.source, year)
     data["championship_titles"] = title_milestones(year)
     return data
+
+
+@router.get("/seasons/{year}/championship/{kind}/progression")
+async def championship_progression(year: Season, kind: Literal["drivers", "constructors"], request: Request):
+    """Return each completed Grand Prix's cumulative points for one championship."""
+    if year > datetime.now(UTC).year:
+        raise HTTPException(422, "Choose a season from 2023 through the current year.")
+    source = request.app.state.source
+    data = await catalogue(source, year)
+    return await get_points_progression(source, data, kind)
 
 
 async def require_session(source, key):
@@ -70,7 +81,7 @@ async def championship(key: Key, request: Request):
     session, stale = await require_session(source, key)
     if session.get("session_name") != "Race":
         raise HTTPException(422, "Championship standings are available after Grand Prix races.")
-    return await get_championship(source, key, stale)
+    return await get_championship(source, session, stale)
 
 
 @router.get("/sessions/{key}/replay")
