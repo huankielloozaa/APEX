@@ -26,6 +26,12 @@ Lap Analysis pokazuje czasy okrążeń wybranego kierowcy w kolejności przejazd
 
 Tryb Pace zachowuje jedną linię i w razie potrzeby ściska skalę dla najwolniejszych czasów. All laps przywraca skalę liniową. Różnice sektorowe odnoszą się do odpowiednich sektorów w najlepszym okrążeniu kierowcy.
 
+## Strategia opon
+
+Tyre Strategy pokazuje mieszanki, zakresy i długości stintów dla jednego lub dwóch kierowców na wspólnej osi okrążeń. Znaczniki wizyt w boksie pochodzą z danych OpenF1. Kliknięcie stintu ogranicza Lap Analysis do jego zakresu. Show Full Session przywraca wszystkie okrążenia kierowcy.
+
+Pod osią stintów jest wykres tempa z tym samym zakresem okrążeń. Wspólny kursor pokazuje czasy, mieszanki i numer okrążenia w stincie obu kierowców. Okrążenie można przypiąć z wykresu lub listy.
+
 ## Co dalej
 
-W planach są strategia opon i powtórki wyścigów.
+W planach są powtórki wyścigów.

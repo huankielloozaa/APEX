@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=12">
-  <script type="module" src="/static/app.js?v=14"></script>
+  <link rel="stylesheet" href="/static/app.css?v=14">
+  <script type="module" src="/static/app.js?v=16"></script>
 </head>
 <body>
   <aside>
@@ -18,7 +18,8 @@
       <button disabled>Race Replay</button>
       <button id="comparison-view" type="button" aria-controls="comparison-panel" disabled>Driver Comparison</button>
       <button id="analysis-view" type="button" aria-controls="analysis-panel" disabled>Lap Analysis</button>
-      <button disabled>Tyre Strategy</button><button disabled>Championship</button>
+      <button id="tyre-view" type="button" aria-controls="tyre-panel" disabled>Tyre Strategy</button>
+      <button disabled>Championship</button>
       <button disabled>Settings</button><small>More modules in development</small>
     </nav>
     <div class="version">HISTORICAL DATA · v0.1</div>
@@ -133,6 +134,10 @@
       <section id="analysis-panel" aria-label="Lap analysis" hidden>
         <div class="card analysis-controls">
           <label>DRIVER<select id="analysis-driver"></select></label>
+          <div class="analysis-range">
+            <span id="analysis-range-label" hidden></span>
+            <button id="analysis-clear-range" class="secondary" type="button" hidden>Show Full Session</button>
+          </div>
         </div>
         <div class="analysis-status">
           <p id="analysis-status" role="status" hidden></p>
@@ -167,6 +172,37 @@
             <span id="analysis-compare-note" hidden>Comparison requires a lap with a recorded start and another eligible driver.</span>
             <span id="analysis-sector-reference" class="analysis-sector-reference" hidden></span>
           </div>
+        </section>
+      </section>
+      <section id="tyre-panel" aria-label="Tyre strategy" hidden>
+        <div id="tyre-controls" class="card tyre-controls" hidden>
+          <label>DRIVER<select id="tyre-first-driver"></select></label>
+          <label>COMPARE WITH<select id="tyre-second-driver"></select></label>
+        </div>
+        <div class="analysis-status">
+          <p id="tyre-status" role="status" hidden></p>
+          <button id="tyre-retry" class="secondary" type="button" hidden>Retry</button>
+        </div>
+        <section id="tyre-result" class="card" aria-label="Tyre stint timeline" hidden>
+          <div class="tyre-heading">
+            <h2>Stint timeline</h2>
+            <span id="tyre-pit-legend" hidden><i></i> Recorded pit visit</span>
+          </div>
+          <div class="tyre-inspector">
+            <label>PIN A LAP<select id="tyre-lap-picker"></select></label>
+            <strong id="tyre-active-lap">Choose a lap</strong>
+            <div id="tyre-readout"></div>
+          </div>
+          <div class="tyre-scroll" tabindex="0" role="region" aria-label="Stint timeline and lap pace">
+            <div class="tyre-chart-area">
+              <div id="tyre-timeline"></div>
+              <figure id="tyre-pace-plot" class="trace tyre-pace" hidden>
+                <figcaption>Lap pace <span id="tyre-pace-scale" hidden></span></figcaption>
+                <div class="plot tyre-pace-chart"><canvas id="tyre-pace-chart" role="img" aria-label="Lap times of selected drivers on the stint timeline lap axis. Use Pin a lap to inspect a lap with the keyboard."></canvas></div>
+              </figure>
+            </div>
+          </div>
+          <p id="tyre-pace-status" class="empty" role="status" hidden></p>
         </section>
       </section>
       <div id="session-overview" class="details">

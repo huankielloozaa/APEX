@@ -102,7 +102,9 @@ select { display: block; width: 100%; margin-top: 6px; height: 39px; padding: 0 
 .plot.comparison-delta-plot { height: 185px; }
 #analysis-panel { display: grid; gap: 12px; margin-top: 16px; }
 .analysis-controls, .analysis-detail { padding: 12px 14px; }
-.analysis-controls label { display: block; max-width: 360px; }
+.analysis-controls { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; }
+.analysis-controls label { display: block; width: min(100%, 360px); }
+.analysis-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
 .analysis-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
 .analysis-status:not(:has(:not([hidden]))) { display: none; }
 .analysis-status p { margin: 0; }
@@ -123,6 +125,56 @@ select { display: block; width: 100%; margin-top: 6px; height: 39px; padding: 0 
 .analysis-sector-delta[data-direction="faster"] { color: #83dfbb; }
 .analysis-sector-delta[data-direction="slower"] { color: #ff9999; }
 .analysis-sector-reference { margin-left: auto; }
+#tyre-panel { display: grid; gap: 12px; margin-top: 16px; }
+.tyre-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 12px; padding: 12px 14px; }
+.tyre-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 14px; }
+.tyre-heading span { color: var(--muted); font: 11px var(--mono); }
+.tyre-heading i { border-left: 2px solid #b3bfce; }
+.tyre-heading i { display: inline-block; height: 9px; margin-right: 4px; }
+.tyre-inspector { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; padding: 10px 14px; margin-bottom: 12px; background: #10131b; border-block: 1px solid var(--border); }
+#tyre-active-lap { align-self: center; min-width: 90px; color: var(--muted); font: 700 12px var(--mono); }
+#tyre-active-lap.tyre-pinned { color: #edf0f6; }
+#tyre-readout { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.tyre-readout-driver { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 3px 8px; padding: 5px 9px; border-left: 1px solid var(--border); min-width: 122px; font: 700 12px var(--mono); }
+.tyre-readout-driver small { grid-column: 1 / -1; letter-spacing: 0; white-space: nowrap; }
+.tyre-chart-area { min-width: 640px; }
+.tyre-scroll { overflow-x: auto; padding: 0 14px 14px; }
+#tyre-timeline { display: grid; gap: 10px; }
+.tyre-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+.tyre-row + .tyre-row + .tyre-row { padding-top: 10px; border-top: 1px solid var(--border); }
+.tyre-track { display: grid; grid-template-columns: repeat(var(--lap-count), minmax(0, 1fr)); }
+.tyre-axis, .tyre-axis-label, .tyre-driver-code { color: var(--muted); font: 11px var(--mono); }
+.tyre-axis span { grid-row: 1; justify-self: center; }
+.tyre-driver-code { padding-top: 7px; color: #edf0f6; font: 750 16px var(--mono); }
+.tyre-stints { position: relative; gap: 3px 0; background: #10131b; border-radius: 4px; }
+.tyre-stint { position: relative; min-width: 0; height: 31px; padding: 0; overflow: hidden; white-space: nowrap; border: 0; border-right: 1px solid #12151d; border-radius: 3px; background: var(--tyre-color); color: #10131b; font: 700 11px var(--mono); cursor: pointer; container-type: inline-size; }
+.tyre-stint-short { display: none; }
+@container (max-width: 108px) {
+  .tyre-stint-label { display: none; }
+  .tyre-stint-short { display: inline; }
+}
+.tyre-stint:enabled:hover { filter: brightness(1.13); }
+.tyre-stint:focus-visible { z-index: 1; }
+.tyre-stint:disabled { cursor: default; }
+.tyre-soft { --tyre-color: #ff6868; }
+.tyre-medium { --tyre-color: #ffcc66; }
+.tyre-hard { --tyre-color: #e3e7ed; }
+.tyre-intermediate { --tyre-color: #73d5a5; }
+.tyre-wet { --tyre-color: #72baff; }
+.tyre-unknown { --tyre-color: #a0a9ba; }
+.tyre-gridline, .tyre-track-cursor { position: absolute; inset-block: 0; width: 1px; pointer-events: none; }
+.tyre-gridline { z-index: 1; background: #12151d30; }
+.tyre-track-cursor { z-index: 2; display: none; left: var(--cursor-position); background: #edf0f6; box-shadow: 0 0 0 1px #12151d80; }
+.tyre-has-cursor .tyre-track-cursor { display: block; }
+.tyre-pit-track { gap: 2px 0; margin-top: 3px; }
+.tyre-pit-marker { position: relative; justify-self: center; width: 0; height: 21px; }
+.tyre-pit-marker::before { content: ""; position: absolute; top: 0; height: 4px; border-left: 1px solid #b3bfce; }
+.tyre-pit-marker span { position: absolute; top: 4px; transform: translateX(-50%); padding: 2px 4px; border: 1px solid #465267; border-radius: 3px; color: #d4dde9; background: #151a24; white-space: nowrap; font: 9px var(--mono); }
+.tyre-stint-summary { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 6px; color: var(--muted); font: 11px var(--mono); }
+.tyre-chip { border-left: 2px solid var(--tyre-color); padding-left: 5px; }
+.tyre-pace.trace { margin-top: 12px; padding: 10px 0 0; border-top: 1px solid var(--border); }
+.plot.tyre-pace-chart { height: 240px; }
+.tyre-pace-chart canvas { cursor: crosshair; }
 .card header { padding: 14px 15px; }
 h2 { margin: 0; font-size: 16px; }
 header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
@@ -155,6 +207,7 @@ dd { margin: 4px 0 0; font: 700 16px var(--mono); }
   .comparison-filters, .comparison-pair { grid-template-columns: minmax(0, 1fr); }
   .comparison-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .analysis-sectors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tyre-controls { grid-template-columns: minmax(0, 1fr); }
   .side { grid-template-columns: minmax(0, 1fr); }
   .telemetry-grid { grid-template-columns: minmax(0, 1fr); }
   .trace-wide .plot { height: 180px; }

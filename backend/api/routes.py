@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Path, Request
 
 from backend.services.overview import catalogue, completed, get_circuit, get_driver_laps, get_overview
 from backend.services.telemetry import get_lap_speed
+from backend.services.tyres import get_tyre_strategy
 
 router = APIRouter(prefix="/api/v1")
 Key = Annotated[int, Path(gt=0)]
@@ -47,6 +48,14 @@ async def driver_laps(key: Key, driver_number: Key, request: Request):
     source = request.app.state.source
     _, stale = await require_session(source, key)
     return await get_driver_laps(source, key, driver_number, stale)
+
+
+@router.get("/sessions/{key}/tyres")
+async def tyre_strategy(key: Key, request: Request):
+    """Return recorded tyre stints and laps with pit visits for a historical session."""
+    source = request.app.state.source
+    _, stale = await require_session(source, key)
+    return await get_tyre_strategy(source, key, stale)
 
 
 @router.get("/sessions/{key}/drivers/{driver_number}/laps/{lap_number}/speed")

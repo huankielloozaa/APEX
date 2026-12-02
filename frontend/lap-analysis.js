@@ -15,6 +15,21 @@ function paceLimit(durations) {
   return sorted.at(-1) > limit ? limit : null;
 }
 
+export function lapTimeScale(durations, usePace) {
+  const limit = usePace ? paceLimit(durations) : null;
+  const longest = Math.max(...durations);
+  const typicalRange = limit == null ? 0 : limit - Math.min(...durations);
+  const factor = limit == null ? 1 : Math.min(1, typicalRange * 0.25 / (longest - limit));
+  const compressed = factor < 1;
+  const plotTime = (time) => compressed && time > limit ? limit + (time - limit) * factor : time;
+  const actualTime = (value) => compressed && value > limit ? limit + (value - limit) / factor : value;
+  return {
+    limit: compressed ? limit : null,
+    max: compressed ? plotTime(longest) + typicalRange * 0.04 : undefined,
+    plotTime, actualTime,
+  };
+}
+
 function showSectorDelta(element, duration, reference) {
   const ms = duration == null || reference == null ? null : Math.round((duration - reference) * 1000);
   const sign = ms < 0 ? "−" : ms > 0 ? "+" : "";
@@ -33,12 +48,16 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
   const pace = get("analysis-mode-pace");
   const allLaps = get("analysis-mode-all");
   const scaleNote = get("analysis-scale-note");
+  const rangeLabel = get("analysis-range-label");
+  const clearRange = get("analysis-clear-range");
   let session;
   let pending;
   let loaded = false;
   let chart;
   let laps = new Map();
   let best;
+  let range;
+  let stale;
 
   function showStatus(message = "", canRetry = false) {
     status.textContent = message;
@@ -83,24 +102,17 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
   function drawLapTimes() {
     chart?.destroy();
     chart = undefined;
-    const lastLap = Math.max(...laps.keys());
-    const labels = Array.from({ length: lastLap }, (_, index) => String(index + 1));
+    const firstLap = range?.start ?? 1;
+    const lastLap = range?.end ?? Math.max(...laps.keys());
+    const labels = Array.from({ length: lastLap - firstLap + 1 }, (_, index) => String(firstLap + index));
     const times = labels.map((label) => laps.get(Number(label))?.lap_duration ?? null);
-    const recordedTimes = times.filter((time) => time != null);
-    const longest = Math.max(...recordedTimes);
-    const limit = pace.checked ? paceLimit(recordedTimes) : null;
-    // Keep the typical band linear and compress only the slower range above it.
-    const typicalRange = limit == null ? 0 : limit - best.lap_duration;
-    const factor = limit == null ? 1 : Math.min(1, typicalRange * 0.25 / (longest - limit));
-    const compress = factor < 1;
-    const plotTime = (time) => compress && time > limit ? limit + (time - limit) * factor : time;
-    const actualTime = (value) => compress && value > limit ? limit + (value - limit) / factor : value;
-    scaleNote.hidden = !compress;
-    scaleNote.textContent = compress ? "Scale compressed above " + lapTime(limit) : "";
-    const lapIsBest = (index) => index + 1 === best.lap_number;
-    const lapIsSelected = (index) => index + 1 === Number(lapSelect.value);
+    const scale = lapTimeScale(times.filter((time) => time != null), pace.checked);
+    scaleNote.hidden = scale.limit == null;
+    scaleNote.textContent = scale.limit == null ? "" : "Scale compressed above " + lapTime(scale.limit);
+    const lapIsBest = (index) => firstLap + index === best.lap_number;
+    const lapIsSelected = (index) => firstLap + index === Number(lapSelect.value);
     const datasets = [{
-      data: times.map((time) => time == null ? null : plotTime(time)),
+      data: times.map((time) => time == null ? null : scale.plotTime(time)),
       borderColor: "#62ccff",
       borderWidth: 2,
       pointRadius: ({ dataIndex }) => {
@@ -122,7 +134,7 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
         maintainAspectRatio: false,
         interaction: { mode: "nearest", axis: "x", intersect: false },
         onClick: (_event, active) => {
-          if (active.length) selectLap(active[0].index + 1);
+          if (active.length) selectLap(firstLap + active[0].index);
         },
         plugins: {
           legend: { display: false },
@@ -138,17 +150,51 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
             grid: { color: "#252a35" },
           },
           y: {
-            max: compress ? plotTime(longest) + typicalRange * 0.04 : undefined,
+            max: scale.max,
             title: { display: true, text: "Lap time", color: muted },
             ticks: {
-              color: muted, maxTicksLimit: 9, includeBounds: !compress,
-              callback: (value) => lapTime(actualTime(value)),
+              color: muted, maxTicksLimit: 9, includeBounds: scale.limit == null,
+              callback: (value) => lapTime(scale.actualTime(value)),
             },
             grid: { color: "#252a35" },
           },
         },
       },
     });
+  }
+
+  function setRange(nextRange) {
+    range = nextRange;
+    rangeLabel.hidden = clearRange.hidden = !range;
+    rangeLabel.textContent = range ? "Stint · Laps " + range.start + "–" + range.end : "";
+  }
+
+  function renderResult() {
+    chart?.destroy();
+    chart = undefined;
+    plot.hidden = true;
+    const visible = [...laps.values()].filter((lap) =>
+      !range || (lap.lap_number >= range.start && lap.lap_number <= range.end));
+    const previous = Number(lapSelect.value);
+    options(lapSelect, visible.map((lap) => [
+      lap.lap_number, "Lap " + lap.lap_number + (lap.lap_duration == null ? "" : " · " + lapTime(lap.lap_duration)),
+    ]));
+    detail.hidden = !visible.length;
+    const messages = [];
+    if (!visible.length) {
+      messages.push(range ? "No laps were recorded in this stint." : "No laps were recorded for this driver.");
+    } else {
+      const timed = visible.filter((lap) => lap.lap_duration != null);
+      const quickest = timed.reduce((fastest, lap) =>
+        !fastest || lap.lap_duration < fastest.lap_duration ? lap : fastest, null);
+      const selected = visible.find((lap) => lap.lap_number === previous) ?? quickest ?? visible[0];
+      selectLap(selected.lap_number);
+      if (!quickest) messages.push("No full lap times are available. Select a lap to inspect its sectors.");
+      else if (!window.Chart) messages.push("Chart.js could not be loaded. Lap details are still available.");
+      else drawLapTimes();
+    }
+    if (stale) messages.push("Showing cached lap data.");
+    showStatus(messages.join(" "));
   }
 
   async function open() {
@@ -161,26 +207,12 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
       const data = await request(`/sessions/${session}/drivers/${driver.value}/laps`, signal);
       if (signal.aborted) return;
       laps = new Map(data.laps.map((lap) => [lap.lap_number, lap]));
+      stale = data.stale;
       loaded = true;
-      if (!laps.size) {
-        showStatus("No laps were recorded for this driver.");
-        return;
-      }
-
       for (const lap of laps.values()) {
         if (lap.lap_duration != null && (!best || lap.lap_duration < best.lap_duration)) best = lap;
       }
-      options(lapSelect, data.laps.map((lap) => [
-        lap.lap_number, "Lap " + lap.lap_number + (lap.lap_duration == null ? "" : " · " + lapTime(lap.lap_duration)),
-      ]));
-      detail.hidden = false;
-      selectLap(best?.lap_number ?? data.laps[0].lap_number);
-      if (best && window.Chart) drawLapTimes();
-      const messages = [];
-      if (!best) messages.push("No full lap times are available. Select a lap to inspect its sectors.");
-      else if (!window.Chart) messages.push("Chart.js could not be loaded. Lap details are still available.");
-      if (data.stale) messages.push("Showing cached lap data.");
-      showStatus(messages.join(" "));
+      renderResult();
     } catch (error) {
       if (!signal.aborted) {
         resetResult();
@@ -192,6 +224,7 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
   }
 
   driver.onchange = () => {
+    setRange();
     resetResult();
     open();
   };
@@ -201,10 +234,15 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
   };
   retry.onclick = open;
   compareButton.onclick = () => compare(driver.value, Number(lapSelect.value));
+  clearRange.onclick = () => {
+    setRange();
+    if (loaded) renderResult();
+  };
 
   return {
     prepare(key, drivers, defaultDriver) {
       resetResult();
+      setRange();
       pace.checked = true;
       allLaps.checked = false;
       session = key;
@@ -212,6 +250,11 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
         entry.driver_number, [driverCode(entry), entry.driver?.full_name].filter(Boolean).join(" · "),
       ]));
       if (drivers.some((entry) => entry.driver_number === defaultDriver)) driver.value = String(defaultDriver);
+    },
+    focusStint(driverNumber, start, end) {
+      resetResult();
+      driver.value = driverNumber;
+      setRange({ start, end });
     },
     open,
   };

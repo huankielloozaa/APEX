@@ -22,6 +22,17 @@ DATA = {
         {"driver_number": 16, "lap_number": 4, "lap_duration": None, "date_start": SESSION["date_start"]},
     ],
     "weather": [{"date": SESSION["date_start"], "air_temperature": 22.1}],
+    "stints": [
+        {"driver_number": 44, "lap_start": 3, "lap_end": 7, "compound": "hard"},
+        {"driver_number": 44, "lap_start": 1, "lap_end": 2, "compound": "MEDIUM"},
+        {"driver_number": 16, "lap_start": 1, "lap_end": 6, "compound": None},
+        {"driver_number": 16, "lap_start": 7, "lap_end": None, "compound": "SOFT"},
+    ],
+    "pit": [
+        {"driver_number": 44, "lap_number": 2},
+        {"driver_number": 44, "lap_number": 2},
+        {"driver_number": 16, "lap_number": None},
+    ],
     "location": [{"date": f"2024-06-02T13:00:{i:02}Z", "x": i, "y": i} for i in reversed(range(20))],
     "car_data": [
         {
@@ -63,8 +74,8 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=12", "/static/app.js?v=14", "/static/telemetry.js?v=3",
-                 "/static/comparison.js?v=3", "/static/lap-analysis.js?v=4"):
+    for path in ("/", "/static/app.css?v=14", "/static/app.js?v=16", "/static/telemetry.js?v=3",
+                 "/static/comparison.js?v=3", "/static/lap-analysis.js?v=6", "/static/tyre-strategy.js?v=2"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -139,6 +150,32 @@ def test_partial_results(client):
     assert data["weather"] is None
     assert data["classification"]
     assert data["warnings"] == ["Weather could not be loaded from OpenF1."]
+
+
+def test_tyre_strategy_lists_stints_and_deduplicates_pit_laps(client):
+    api, _, _ = client
+    result = api.get("/api/v1/sessions/42/tyres")
+    assert result.status_code == 200
+    assert result.json() == {
+        "stints": [
+            {"driver_number": 16, "lap_start": 1, "lap_end": 6, "compound": "UNKNOWN"},
+            {"driver_number": 44, "lap_start": 1, "lap_end": 2, "compound": "MEDIUM"},
+            {"driver_number": 44, "lap_start": 3, "lap_end": 7, "compound": "HARD"},
+        ],
+        "pit_stops": [{"driver_number": 44, "lap_number": 2}],
+        "pit_data_available": True,
+        "stale": False,
+    }
+
+
+def test_tyre_strategy_keeps_stints_if_pit_source_fails(client):
+    api, failures, _ = client
+    failures["pit"] = 502
+    result = api.get("/api/v1/sessions/42/tyres")
+    assert result.status_code == 200
+    assert len(result.json()["stints"]) == 3
+    assert result.json()["pit_stops"] == []
+    assert result.json()["pit_data_available"] is False
 
 
 def test_lap_telemetry_includes_gear_and_drs_and_preserves_null(client):

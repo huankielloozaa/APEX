@@ -1,6 +1,7 @@
 import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=3";
 import { renderComparison, speedByDistance } from "./comparison.js?v=3";
-import { createLapAnalysis } from "./lap-analysis.js?v=4";
+import { createLapAnalysis, lapTimeScale } from "./lap-analysis.js?v=6";
+import { createTyreStrategy } from "./tyre-strategy.js?v=2";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -10,6 +11,7 @@ const overviewView = get("overview-view");
 const telemetryView = get("telemetry-view");
 const comparisonView = get("comparison-view");
 const analysisView = get("analysis-view");
+const tyreView = get("tyre-view");
 const dash = "—";
 let events = [];
 let pending;
@@ -25,10 +27,12 @@ const views = [
     "Choose a timed lap for each driver. Distance is estimated from speed samples."],
   [analysisView, "analysis-panel", "Lap Analysis", "Lap Analysis",
     "Follow a driver’s pace through the session and inspect individual laps."],
+  [tyreView, "tyre-panel", "Tyre Strategy", "Tyre Strategy",
+    "Compare tyre stints, pit visits and pace on the same lap axis."],
 ];
 
 function showView(selected = overviewView) {
-  get("metrics").hidden = selected === comparisonView || selected === analysisView;
+  get("metrics").hidden = selected !== overviewView && selected !== telemetryView;
   for (const [control, panel, name, title, intro] of views) {
     const active = control === selected;
     get(panel).hidden = !active;
@@ -43,6 +47,7 @@ function showView(selected = overviewView) {
   }
   if (selected === telemetryView) loadTelemetry();
   if (selected === analysisView) lapAnalysis.open();
+  if (selected === tyreView) tyreStrategy.open();
 }
 
 function write(id, value) {
@@ -116,6 +121,14 @@ let comparisonRequest;
 let destroyComparison;
 const lapAnalysis = createLapAnalysis({
   request, options, lapTime, driverCode, canCompare: canCompareLap, compare: compareAnalyzedLap,
+});
+const tyreStrategy = createTyreStrategy({
+  request, options, driverCode, lapTime, lapTimeScale,
+  inspect(driverNumber, start, end) {
+    lapAnalysis.focusStint(driverNumber, start, end);
+    showView(analysisView);
+    analysisView.focus();
+  },
 });
 
 function comparisonStatus(message = "") {
@@ -349,7 +362,9 @@ function reset(message) {
   loadTelemetry = undefined;
   prepareComparison(null, []);
   lapAnalysis.prepare(null, []);
+  tyreStrategy.prepare(null, []);
   analysisView.disabled = true;
+  tyreView.disabled = true;
   showView();
   telemetryView.disabled = true;
   metrics();
@@ -428,6 +443,8 @@ async function loadSession() {
     const analysisDrivers = data.lap_analysis_drivers ?? [];
     lapAnalysis.prepare(data.session.session_key, analysisDrivers, data.fastest_lap?.driver_number);
     analysisView.disabled = !analysisDrivers.length;
+    tyreStrategy.prepare(data.session.session_key, analysisDrivers, data.fastest_lap?.driver_number);
+    tyreView.disabled = false;
     const messages = [...data.warnings];
     if (data.stale || catalogueStale) messages.unshift("Showing cached data. OpenF1 could not be refreshed.");
     status(messages.join(" "), messages.length ? loadSession : null);
@@ -487,6 +504,7 @@ overviewView.onclick = () => showView();
 telemetryView.onclick = () => showView(telemetryView);
 comparisonView.onclick = () => showView(comparisonView);
 analysisView.onclick = () => showView(analysisView);
+tyreView.onclick = () => showView(tyreView);
 for (const selectors of comparisonSelectors) {
   selectors.driver.onchange = () => {
     updateLapOptions(selectors);
