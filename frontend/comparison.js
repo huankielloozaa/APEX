@@ -121,10 +121,6 @@ export function renderComparison(traces, laps) {
   const delta = deltaTrace(traces);
   const maxDistance = Math.max(...traces.map((trace) => trace.at(-1).x));
   const [first, second] = laps;
-  get("comparison-first-time").textContent = first.code + " · " + first.timeLabel;
-  get("comparison-second-time").textContent = second.code + " · " + second.timeLabel;
-  get("comparison-first-lap").textContent = "Lap " + first.number;
-  get("comparison-second-lap").textContent = "Lap " + second.number;
   get("comparison-official-gap").textContent = leadText(
     first.duration - second.duration, drivers, "faster by", "Equal recorded times",
   );

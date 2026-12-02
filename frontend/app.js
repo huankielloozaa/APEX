@@ -1,5 +1,5 @@
 import { prepareTelemetry, resetTelemetry } from "./telemetry.js?v=3";
-import { renderComparison, speedByDistance } from "./comparison.js?v=2";
+import { renderComparison, speedByDistance } from "./comparison.js?v=3";
 const get = (id) => document.getElementById(id);
 const season = get("season");
 const meeting = get("meeting");
@@ -20,7 +20,7 @@ const views = [
   [telemetryView, "telemetry-panel", "Telemetry", "Fastest Lap Telemetry",
     "Hover over a chart to highlight the same sample across all channels."],
   [comparisonView, "comparison-panel", "Driver Comparison", "Driver Comparison",
-    "Compare each driver's fastest timed lap with a recorded start. Distance is estimated from speed samples."],
+    "Choose a timed lap for each driver. Distance is estimated from speed samples."],
 ];
 
 function showView(selected = overviewView) {
@@ -99,8 +99,12 @@ function lapTime(seconds) {
   return Math.floor(ms / 60000) + ":" + (ms % 60000 / 1000).toFixed(3).padStart(6, "0");
 }
 
-const comparisonFirst = get("comparison-first");
-const comparisonSecond = get("comparison-second");
+const comparisonSelectors = [
+  { driver: get("comparison-first"), lap: get("comparison-first-lap-select"), side: "first" },
+  { driver: get("comparison-second"), lap: get("comparison-second-lap-select"), side: "second" },
+];
+const comparisonSharedMode = get("comparison-mode-shared");
+const comparisonSharedLap = get("comparison-shared-lap");
 const comparisonLoad = get("comparison-load");
 let comparisonLaps = new Map();
 let comparisonRequest;
@@ -122,24 +126,90 @@ function clearComparison() {
 
 function comparisonSelectionChanged() {
   clearComparison();
-  const sameDriver = comparisonFirst.value === comparisonSecond.value;
-  comparisonLoad.disabled = sameDriver || comparisonLaps.size < 2;
+  const [first, second] = comparisonSelectors;
+  const sameDriver = first.driver.value === second.driver.value;
+  const selected = selectedComparisonLaps();
+  comparisonSelectors.forEach(({ side }, index) => {
+    const lap = selected[index];
+    write("comparison-" + side + "-shared-time", lap ? formatLapChoice(lap) : dash);
+  });
+  comparisonLoad.disabled = sameDriver || selected.some((lap) => !lap);
   if (sameDriver && comparisonLaps.size) comparisonStatus("Select two different drivers.");
+  else if (comparisonSharedMode.checked && comparisonSharedLap.disabled && comparisonLaps.size >= 2) {
+    comparisonStatus("These drivers have no timed laps with the same lap number.");
+  }
 }
 
 function driverCode(lap) {
   return lap.driver?.name_acronym ?? "#" + lap.driver_number;
 }
 
+function driverLaps(driver) {
+  return driver?.laps ?? (driver ? [driver] : []);
+}
+
+function formatLapChoice(lap, fastestNumber) {
+  return "Lap " + lap.lap_number + " · " + lapTime(lap.lap_duration)
+    + (lap.lap_number === fastestNumber ? " · Fastest" : "");
+}
+
+function selectedComparisonLaps() {
+  return comparisonSelectors.map(({ driver, lap }) => {
+    const entry = comparisonLaps.get(driver.value);
+    const number = comparisonSharedMode.checked ? comparisonSharedLap.value : lap.value;
+    const choice = driverLaps(entry).find((row) => String(row.lap_number) === number);
+    return choice ? {
+      ...choice, driver_number: entry.driver_number, driver: entry.driver,
+    } : null;
+  });
+}
+
+function updateLapOptions(selectors) {
+  const driver = comparisonLaps.get(selectors.driver.value);
+  options(selectors.lap, driverLaps(driver).map((lap) => [
+    lap.lap_number,
+    formatLapChoice(lap, driver.lap_number),
+  ]));
+  if (driver) selectors.lap.value = String(driver.lap_number);
+}
+
+function updateSharedLaps() {
+  const [first, second] = comparisonSelectors;
+  const firstLaps = driverLaps(comparisonLaps.get(first.driver.value));
+  const secondNumbers = new Set(driverLaps(comparisonLaps.get(second.driver.value)).map((lap) => lap.lap_number));
+  const common = first.driver.value === second.driver.value ? [] :
+    firstLaps.filter((lap) => secondNumbers.has(lap.lap_number));
+  const previous = comparisonSharedLap.value || first.lap.value;
+  options(comparisonSharedLap, common.map((lap) => [lap.lap_number, "Lap " + lap.lap_number]));
+  if (common.some((lap) => String(lap.lap_number) === previous)) comparisonSharedLap.value = previous;
+}
+
+function comparisonModeChanged() {
+  const shared = comparisonSharedMode.checked;
+  get("comparison-shared-field").hidden = !shared;
+  for (const { side } of comparisonSelectors) {
+    get("comparison-" + side + "-lap-field").hidden = shared;
+    get("comparison-" + side + "-shared-preview").hidden = !shared;
+  }
+  if (shared) updateSharedLaps();
+  comparisonSelectionChanged();
+}
+
 function prepareComparison(key, laps) {
   comparisonLaps = new Map(laps.map((lap) => [String(lap.driver_number), lap]));
   const choices = laps.map((lap) => [lap.driver_number,
     [driverCode(lap), lap.driver?.full_name].filter(Boolean).join(" · ")]);
-  options(comparisonFirst, choices);
-  options(comparisonSecond, choices);
-  if (laps.length >= 2) comparisonSecond.value = String(laps[1].driver_number);
+  comparisonSelectors.forEach(({ driver }, index) => {
+    options(driver, choices);
+    if (laps[index]) driver.value = String(laps[index].driver_number);
+  });
+  comparisonSelectors.forEach(updateLapOptions);
+  get("comparison-mode-separate").checked = true;
+  comparisonSharedMode.checked = false;
+  options(comparisonSharedLap, []);
+  get("comparison-lap-notice").hidden = !laps.some((driver) => !Array.isArray(driver.laps));
   comparisonView.disabled = laps.length < 2;
-  comparisonSelectionChanged();
+  comparisonModeChanged();
   get("comparison-form").onsubmit = (event) => {
     event.preventDefault();
     if (!comparisonLoad.disabled) loadComparison(key);
@@ -155,7 +225,7 @@ async function loadComparison(key) {
   comparisonStatus("Loading lap telemetry…");
   try {
     if (!window.Chart) throw new Error("Chart.js could not be loaded.");
-    const selected = [comparisonFirst.value, comparisonSecond.value].map((number) => comparisonLaps.get(number));
+    const selected = selectedComparisonLaps();
     const responses = await Promise.all(selected.map((lap) => request(
       `/sessions/${key}/drivers/${lap.driver_number}/laps/${lap.lap_number}/speed`, signal,
     )));
@@ -170,9 +240,7 @@ async function loadComparison(key) {
     get("comparison-result").hidden = false;
     destroyComparison = renderComparison(traces, selected.map((lap) => ({
       code: driverCode(lap),
-      number: lap.lap_number,
       duration: lap.lap_duration,
-      timeLabel: lapTime(lap.lap_duration),
     })));
     comparisonStatus(responses.some((response) => response.stale) ? "Showing cached telemetry." : "");
   } catch (error) {
@@ -383,6 +451,15 @@ get("filters").onsubmit = (event) => { event.preventDefault(); loadSession(); };
 overviewView.onclick = () => showView();
 telemetryView.onclick = () => showView(telemetryView);
 comparisonView.onclick = () => showView(comparisonView);
-comparisonFirst.onchange = comparisonSelectionChanged;
-comparisonSecond.onchange = comparisonSelectionChanged;
+for (const selectors of comparisonSelectors) {
+  selectors.driver.onchange = () => {
+    updateLapOptions(selectors);
+    if (comparisonSharedMode.checked) updateSharedLaps();
+    comparisonSelectionChanged();
+  };
+  selectors.lap.onchange = comparisonSelectionChanged;
+}
+get("comparison-mode-separate").onchange = comparisonModeChanged;
+comparisonSharedMode.onchange = comparisonModeChanged;
+comparisonSharedLap.onchange = comparisonSelectionChanged;
 loadCatalogue(true);

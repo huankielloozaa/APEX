@@ -7,7 +7,7 @@ APEX is an independent educational project for exploring historical Formula 1 se
 - Select a season from 2023 onward, a Grand Prix, and a completed session.
 - View the session classification, lap statistics, and weather near the scheduled start.
 - Explore the circuit through a trace based on recorded car positions.
-- Open **Driver Comparison** to overlay the speed of two drivers on their fastest timed laps with a recorded start. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
+- Open **Driver Comparison** to overlay the speed of two drivers on timed laps with a recorded start. Pick laps separately or select a lap number available for both drivers. Inspect the estimated time delta with a shared cursor, or drag across either chart to zoom both. Distance from the start is estimated from speed samples.
 - Open **Telemetry** in the sidebar to view speed, throttle, brake, engine RPM, gear, and DRS for the fastest recorded lap. Hover over one chart to highlight the same sample on the others. Switch back to **Overview** for the session results.
 
 ![APEX Session Overview for the 2023 Singapore Grand Prix](docs/overview.png)
@@ -72,8 +72,7 @@ See the [architecture plan](docs/architecture.md) and [development log](PROGRESS
 
 ## Roadmap
 
-1. Allow selecting a specific lap for each driver in Driver Comparison.
-2. Add lap analysis, tyre strategy, and race replay.
+1. Add lap analysis, tyre strategy, and race replay.
 
 ## Data and licence
 

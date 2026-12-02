@@ -16,8 +16,9 @@ DATA = {
     "laps": [
         {"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "date_start": SESSION["date_start"]},
         {"driver_number": 16, "lap_number": 1, "lap_duration": 83.0, "date_start": None},
-        {"driver_number": 16, "lap_number": 2, "lap_duration": 85.0, "date_start": SESSION["date_start"]},
         {"driver_number": 16, "lap_number": 3, "lap_duration": 84.0, "date_start": SESSION["date_start"]},
+        {"driver_number": 16, "lap_number": 2, "lap_duration": 85.0, "date_start": "2024-06-02T13:02:00Z"},
+        {"driver_number": 16, "lap_number": 4, "lap_duration": None, "date_start": SESSION["date_start"]},
     ],
     "weather": [{"date": SESSION["date_start"], "air_temperature": 22.1}],
     "location": [{"date": f"2024-06-02T13:00:{i:02}Z", "x": i, "y": i} for i in reversed(range(20))],
@@ -44,7 +45,16 @@ def client(tmp_path):
         calls.append(request)
         if endpoint in failures:
             return httpx.Response(failures[endpoint], headers={"Retry-After": "30"})
-        return httpx.Response(200, json=DATA[endpoint])
+        rows = DATA[endpoint]
+        if endpoint == "laps":
+            rows = [
+                row for row in rows
+                if all(
+                    request.url.params.get(field, str(row[field])) == str(row[field])
+                    for field in ("driver_number", "lap_number")
+                )
+            ]
+        return httpx.Response(200, json=rows)
 
     with TestClient(create_app(tmp_path / "cache.sqlite3", httpx.MockTransport(upstream))) as api:
         yield api, failures, calls
@@ -52,8 +62,8 @@ def client(tmp_path):
 
 def test_frontend_revalidates_cached_assets(client):
     api, _, _ = client
-    for path in ("/", "/static/app.css?v=6", "/static/app.js?v=7", "/static/telemetry.js?v=3",
-                 "/static/comparison.js?v=2"):
+    for path in ("/", "/static/app.css?v=8", "/static/app.js?v=10", "/static/telemetry.js?v=3",
+                 "/static/comparison.js?v=3"):
         response = api.get(path)
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == "no-cache"
@@ -75,8 +85,19 @@ def test_overview_with_cache(client):
     assert data["classification"][0]["driver"]["name_acronym"] == "TST"
     assert data["fastest_lap"]["lap_duration"] == 82.4
     assert data["comparison_laps"] == [
-        {"driver_number": 44, "lap_number": 2, "lap_duration": 82.4, "driver": DATA["drivers"][0]},
-        {"driver_number": 16, "lap_number": 3, "lap_duration": 84.0, "driver": None},
+        {
+            "driver_number": 44, "lap_number": 2, "lap_duration": 82.4,
+            "driver": DATA["drivers"][0],
+            "laps": [{"lap_number": 2, "lap_duration": 82.4}],
+        },
+        {
+            "driver_number": 16, "lap_number": 3, "lap_duration": 84.0,
+            "driver": None,
+            "laps": [
+                {"lap_number": 2, "lap_duration": 85.0},
+                {"lap_number": 3, "lap_duration": 84.0},
+            ],
+        },
     ]
     count = len(calls)
     assert api.get(url).json() == data
@@ -126,3 +147,13 @@ def test_retry_after(client):
     result = api.get("/api/v1/sessions/42/overview")
     assert result.status_code == 503
     assert result.headers["Retry-After"] == "30"
+
+
+def test_selected_lap_uses_its_own_telemetry_window(client, monkeypatch):
+    api, _, calls = client
+    monkeypatch.setitem(DATA, "car_data", [{"date": "2024-06-02T13:02:01Z", "speed": 200}])
+    result = api.get("/api/v1/sessions/42/drivers/16/laps/2/speed")
+    assert result.status_code == 200
+    assert result.json()["points"][0]["elapsed_seconds"] == 1
+    assert calls[-1].url.params["date>"] == "2024-06-02T13:02:00+00:00"
+    assert calls[-1].url.params["date<"] == "2024-06-02T13:03:25+00:00"

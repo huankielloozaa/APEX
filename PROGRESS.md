@@ -12,7 +12,9 @@ Sprawdziłem to na 47. okrążeniu Hamiltona w Singapurze w 2023 roku. OpenF1 zw
 
 ## Porównanie kierowców
 
-Driver Comparison pozwala wybrać dwóch kierowców z tej samej sesji i nałożyć przebiegi prędkości z ich najszybszych okrążeń ze znanym czasem startu. Dystans od startu jest szacowany na podstawie próbek prędkości.
+Driver Comparison pozwala wybrać dwóch kierowców z tej samej sesji i po jednym okrążeniu dla każdego. Lista pokazuje numer i czas każdego okrążenia ze znanym czasem startu. Domyślnie zaznaczone jest najszybsze okrążenie danego kierowcy z tej listy. Dystans od startu jest szacowany na podstawie próbek prędkości.
+
+Tryb Same lap pozwala raz wybrać numer okrążenia dostępny dla obu kierowców. Karty kierowców pokazują ich osobne czasy dla tego numeru.
 
 Nad wykresami są zapisane czasy okrążeń i ich różnica. Pod prędkością widać szacowaną różnicę czasu na wspólnym dystansie. Kursor działa na obu wykresach i można go przypiąć kliknięciem.
 
@@ -20,4 +22,4 @@ Przeciągnięcie po jednym z wykresów przybliża ten sam odcinek na obu. Przyci
 
 ## Co dalej
 
-Następny będzie wybór konkretnego okrążenia każdego kierowcy.
+W planach są analiza okrążeń, strategia opon i powtórki wyścigów.

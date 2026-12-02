@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>APEX — Formula 1 Race Analytics</title>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/static/app.css?v=6">
-  <script type="module" src="/static/app.js?v=7"></script>
+  <link rel="stylesheet" href="/static/app.css?v=8">
+  <script type="module" src="/static/app.js?v=10"></script>
 </head>
 <body>
   <aside>
@@ -72,19 +72,37 @@
         </div>
       </section>
       <section id="comparison-panel" aria-label="Driver comparison" hidden>
-        <form id="comparison-form" class="card filters comparison-filters">
-          <label>FIRST DRIVER<select id="comparison-first"></select></label>
-          <label>SECOND DRIVER<select id="comparison-second"></select></label>
-          <button id="comparison-load" class="primary" type="submit">Compare Laps</button>
+        <form id="comparison-form" class="comparison-filters">
+          <div class="card comparison-pair driver-first" role="group" aria-label="First driver and lap">
+            <label><span class="comparison-line"></span>FIRST DRIVER<select id="comparison-first"></select></label>
+            <label id="comparison-first-lap-field">LAP<select id="comparison-first-lap-select"></select></label>
+            <div class="comparison-lap-preview" id="comparison-first-shared-preview" hidden>
+              <small>SELECTED LAP</small><strong id="comparison-first-shared-time">—</strong>
+            </div>
+          </div>
+          <div class="card comparison-pair driver-second" role="group" aria-label="Second driver and lap">
+            <label><span class="comparison-line"></span>SECOND DRIVER<select id="comparison-second"></select></label>
+            <label id="comparison-second-lap-field">LAP<select id="comparison-second-lap-select"></select></label>
+            <div class="comparison-lap-preview" id="comparison-second-shared-preview" hidden>
+              <small>SELECTED LAP</small><strong id="comparison-second-shared-time">—</strong>
+            </div>
+          </div>
+          <div class="comparison-actions">
+            <div class="comparison-mode" role="group" aria-label="Lap selection mode">
+              <label><input id="comparison-mode-separate" type="radio" name="comparison-mode" checked><span>Separate laps</span></label>
+              <label><input id="comparison-mode-shared" type="radio" name="comparison-mode"><span>Same lap</span></label>
+            </div>
+            <label id="comparison-shared-field" hidden>SHARED LAP<select id="comparison-shared-lap"></select></label>
+            <button id="comparison-load" class="primary" type="submit">Compare Laps</button>
+          </div>
         </form>
+        <p id="comparison-lap-notice" class="empty" role="status" hidden>
+          This server only supplies the fastest laps. Restart the backend to load all available laps.
+        </p>
         <p id="comparison-status" role="status" hidden></p>
         <div id="comparison-result" hidden>
-          <div class="card comparison-summary" aria-label="Recorded lap times">
-            <div class="comparison-driver driver-first"><strong id="comparison-first-time"></strong><small id="comparison-first-lap"></small></div>
-            <div class="comparison-gap"><small>RECORDED TIME GAP</small><strong id="comparison-official-gap"></strong></div>
-            <div class="comparison-driver driver-second"><strong id="comparison-second-time"></strong><small id="comparison-second-lap"></small></div>
-          </div>
           <section class="card comparison-charts" aria-label="Speed and estimated time gap">
+            <div class="comparison-gap"><small>RECORDED TIME GAP</small><strong id="comparison-official-gap"></strong></div>
             <div class="comparison-cursor">
               <p>Click to pin or unpin. Drag across either chart to zoom.</p>
               <div class="comparison-controls">
