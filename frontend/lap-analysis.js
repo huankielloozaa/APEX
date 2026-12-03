@@ -37,7 +37,18 @@ function showSectorDelta(element, duration, reference) {
   element.dataset.direction = ms < 0 ? "faster" : ms > 0 ? "slower" : "neutral";
 }
 
-export function createLapAnalysis({ request, options, lapTime, driverCode, canCompare, compare }) {
+function eventLap(laps, time) {
+  for (const lap of laps.values()) {
+    let start = Date.parse(lap.date_start);
+    const nextStart = Date.parse(laps.get(lap.lap_number + 1)?.date_start);
+    const duration = lap.lap_duration * 1000;
+    if (!Number.isFinite(start) && duration > 0) start = nextStart - duration;
+    const end = nextStart > start ? nextStart : duration > 0 ? start + duration : NaN;
+    if (time >= start && time < end) return lap.lap_number;
+  }
+}
+
+export function createLapAnalysis({ request, options, lapTime, driverCode, canCompare, compare, openTelemetry }) {
   const driver = get("analysis-driver");
   const lapSelect = get("analysis-lap");
   const compareButton = get("analysis-compare");
@@ -58,6 +69,7 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
   let best;
   let range;
   let stale;
+  let replayEvent;
 
   function showStatus(message = "", canRetry = false) {
     status.textContent = message;
@@ -181,13 +193,16 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
     ]));
     detail.hidden = !visible.length;
     const messages = [];
+    const target = replayEvent?.lap_number ?? (replayEvent ? eventLap(laps, replayEvent.time) : undefined);
+    if (replayEvent && !laps.has(target)) messages.push("No lap for this driver matches the race event.");
+    replayEvent = undefined;
     if (!visible.length) {
       messages.push(range ? "No laps were recorded in this stint." : "No laps were recorded for this driver.");
     } else {
       const timed = visible.filter((lap) => lap.lap_duration != null);
       const quickest = timed.reduce((fastest, lap) =>
         !fastest || lap.lap_duration < fastest.lap_duration ? lap : fastest, null);
-      const selected = visible.find((lap) => lap.lap_number === previous) ?? quickest ?? visible[0];
+      const selected = laps.get(target) ?? visible.find((lap) => lap.lap_number === previous) ?? quickest ?? visible[0];
       selectLap(selected.lap_number);
       if (!quickest) messages.push("No full lap times are available. Select a lap to inspect its sectors.");
       else if (!window.Chart) messages.push("Chart.js could not be loaded. Lap details are still available.");
@@ -224,6 +239,7 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
   }
 
   driver.onchange = () => {
+    replayEvent = undefined;
     setRange();
     resetResult();
     open();
@@ -234,6 +250,7 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
   };
   retry.onclick = open;
   compareButton.onclick = () => compare(driver.value, Number(lapSelect.value));
+  get("analysis-telemetry").onclick = () => openTelemetry(driver.value, Number(lapSelect.value));
   clearRange.onclick = () => {
     setRange();
     if (loaded) renderResult();
@@ -241,6 +258,7 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
 
   return {
     prepare(key, drivers, defaultDriver) {
+      replayEvent = undefined;
       resetResult();
       setRange();
       pace.checked = true;
@@ -252,9 +270,17 @@ export function createLapAnalysis({ request, options, lapTime, driverCode, canCo
       if (drivers.some((entry) => entry.driver_number === defaultDriver)) driver.value = String(defaultDriver);
     },
     focusStint(driverNumber, start, end) {
+      replayEvent = undefined;
       resetResult();
       driver.value = driverNumber;
       setRange({ start, end });
+    },
+    hasDriver: (number) => Array.from(driver.options).some((option) => option.value === number),
+    focusEvent(driverNumber, event) {
+      resetResult();
+      driver.value = driverNumber;
+      setRange();
+      replayEvent = event;
     },
     open,
   };

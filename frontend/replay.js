@@ -11,7 +11,7 @@ const traceColours = [
   chartTone("#72d3ba", "#22734b"), chartTone("#a6cdff", "#00699d"),
 ];
 
-export function createRaceReplay({ request, options, driverCode, settings, onSelection }) {
+export function createRaceReplay({ request, options, driverCode, settings, onSelection, canAnalyze, openLap, openStint }) {
   const slider = get("replay-slider");
   const follow = get("replay-driver");
   const play = get("replay-play");
@@ -43,7 +43,7 @@ export function createRaceReplay({ request, options, driverCode, settings, onSel
   let linkedSelection;
   const driverLabel = (number) => driverCode(drivers.get(number) ?? { driver_number: number });
   const raceEvents = createReplayEvents({
-    request, driverLabel,
+    request, driverLabel, canAnalyze, openLap, openStint,
     onJump(index, time) {
       pause();
       showFrame(index, true, time);

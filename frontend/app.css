@@ -299,10 +299,12 @@ select { display: block; width: 100%; margin-top: 6px; height: 42px; padding: 0 
 .replay-events [data-kind="red-flag"] { --event-colour: var(--red-series); }
 .replay-events [data-kind="pit"] { --event-colour: var(--green-series); }
 .replay-event-list { display: grid; gap: 5px; max-height: 240px; overflow: auto; scrollbar-gutter: stable; list-style: none; padding: 2px 4px; margin: 0 10px; }
-.replay-event-list button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 52px; width: 100%; padding: 7px; border: 1px solid transparent; border-radius: 9px; text-align: left; color: var(--ink); background: transparent; }
-.replay-event-list button:not(:disabled):hover { background: var(--recessed); }
-.replay-event-list button[aria-current="true"] { background: var(--selected); border-color: var(--selected-border); }
-.replay-event-list button:disabled { opacity: .65; cursor: default; }
+.replay-event-list li > button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 52px; width: 100%; padding: 7px; border: 1px solid transparent; border-radius: 9px; text-align: left; color: var(--ink); background: transparent; }
+.replay-event-list li > button:enabled:hover { background: var(--recessed); }
+.replay-event-list li > button[aria-current="true"] { background: var(--selected); border-color: var(--selected-border); }
+.replay-event-list li > button:disabled { opacity: .65; cursor: default; }
+.replay-event-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 7px 5px; }
+.replay-event-actions button { padding-inline: 8px; font-size: 11px; }
 .replay-event-badge { display: grid; place-items: center; min-height: 30px; border-radius: 7px; color: var(--event-colour); background: color-mix(in srgb, var(--event-colour) 12%, var(--panel)); font: 750 10px var(--mono); }
 .replay-event-copy { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .replay-event-copy strong { font-size: 13px; line-height: 1.25; }

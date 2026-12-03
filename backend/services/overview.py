@@ -120,6 +120,7 @@ async def get_driver_laps(source, key, driver_number, stale):
             continue
         by_lap.setdefault(number, dict(
             lap_number=number,
+            date_start=row.get("date_start"),
             lap_duration=positive_duration(row.get("lap_duration")),
             sectors=[positive_duration(row.get(f"duration_sector_{sector}")) for sector in (1, 2, 3)],
         ))

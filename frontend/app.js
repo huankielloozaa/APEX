@@ -138,6 +138,12 @@ function openSessionView() {
   if (activeView === replayView) raceReplay.open();
 }
 
+function openFromAnalysis(control) {
+  linkNotice();
+  showView(control);
+  get("view-title").focus();
+}
+
 function write(id, value) {
   get(id).textContent = value ?? dash;
 }
@@ -209,6 +215,11 @@ let comparisonRequest;
 let comparisonCharts;
 const lapAnalysis = createLapAnalysis({
   request, options, lapTime, driverCode, canCompare: canCompareLap, compare: compareAnalyzedLap,
+  openTelemetry(driverNumber, lapNumber) {
+    if (!telemetry) return;
+    telemetry.focusLap(driverNumber, lapNumber);
+    openFromAnalysis(telemetryView);
+  },
 });
 const tyreStrategy = createTyreStrategy({
   request, options, driverCode, lapTime, lapTimeScale,
@@ -231,7 +242,18 @@ const settings = createSettings((values, previous) => {
   if (values.replaySpeed !== previous.replaySpeed) raceReplay.updateSpeed();
 });
 setTelemetrySpeedUnit(settings.values.speedUnit);
-const raceReplay = createRaceReplay({ request, options, driverCode, settings, onSelection: syncLink });
+const raceReplay = createRaceReplay({
+  request, options, driverCode, settings, onSelection: syncLink,
+  canAnalyze: (driverNumber) => lapAnalysis.hasDriver(driverNumber),
+  openLap(driverNumber, event) {
+    lapAnalysis.focusEvent(driverNumber, event);
+    openFromAnalysis(analysisView);
+  },
+  openStint(driverNumber, lapNumber) {
+    tyreStrategy.focusPit(driverNumber, lapNumber);
+    openFromAnalysis(tyreView);
+  },
+});
 
 function comparisonStatus(message = "") {
   write("comparison-status", message);

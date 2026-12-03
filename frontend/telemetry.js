@@ -281,6 +281,20 @@ export function prepareTelemetry(sessionKey, entries, fastestLap, { request, opt
   previous.onclick = () => step(-1);
   next.onclick = () => step(1);
   return {
+    focusLap(driverNumber, lapNumber) {
+      if (!byDriver.has(driverNumber)) return;
+      const sameDriver = driverSelect.value === driverNumber;
+      const existing = sameDriver && laps.find((lap) => lap.lap_number === lapNumber);
+      if (existing && lapSelect.value === String(lapNumber)) return;
+      if (existing) {
+        lapSelect.value = String(lapNumber);
+        return loadLap();
+      }
+      driverSelect.value = driverNumber;
+      requestedLap = String(lapNumber);
+      opened = true;
+      return loadLaps();
+    },
     open() {
       if (opened) return;
       opened = true;

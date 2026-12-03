@@ -117,6 +117,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
   const axes = get("tyre-timeline");
   const result = get("tyre-result");
   const status = get("tyre-status");
+  const pitNote = get("tyre-pit-note");
   const retry = get("tyre-retry");
   const lapPicker = get("tyre-lap-picker");
   const pacePlot = get("tyre-pace-plot");
@@ -134,6 +135,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
   let paceByDriver = new Map();
   let hoverLap = null;
   let pinnedLap = null;
+  let pitSelection;
 
   function showStatus(message = "", canRetry = false) {
     status.textContent = message;
@@ -334,8 +336,31 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
     second.disabled = !otherDrivers.length;
   }
 
+  function applyPitSelection() {
+    if (!pitSelection) return;
+    const { driver, lap } = pitSelection;
+    pitSelection = undefined;
+    const entry = entries.get(driver);
+    const stint = entry?.stints.find((part) => part.lap_start === lap + 1)
+      ?? entry?.stints.find((part) => part.lap_start <= lap && lap <= part.lap_end);
+    if (entry) {
+      first.value = driver;
+      updateSecondDriver();
+    }
+    pinnedLap = stint ? Math.max(lap, stint.lap_start) : null;
+    pitNote.textContent = stint
+      ? "Pit visit on lap " + lap + " · Showing stint laps " + stint.lap_start + "–" + stint.lap_end + "."
+      : "No recorded stint matches this pit visit on lap " + lap + ".";
+    pitNote.hidden = false;
+    return true;
+  }
+
   async function open() {
-    if (!session || loaded || pending) return;
+    if (!session || pending) return;
+    if (loaded) {
+      if (applyPitSelection() && entries.size) render();
+      return;
+    }
     const controller = new AbortController();
     pending = controller;
     const { signal } = controller;
@@ -345,6 +370,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
       if (signal.aborted) return;
       loaded = true;
       if (!data.stints.length) {
+        applyPitSelection();
         showStatus("No tyre stints were recorded for this session.");
         return;
       }
@@ -369,6 +395,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
       options(first, [...entries.values()].map(({ number, label }) => [number, label]));
       if (entries.has(defaultDriver)) first.value = defaultDriver;
       updateSecondDriver();
+      applyPitSelection();
       controls.hidden = false;
       result.hidden = false;
       render();
@@ -389,6 +416,7 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
   }
 
   first.onchange = () => {
+    pitNote.hidden = true;
     updateSecondDriver();
     render();
   };
@@ -398,6 +426,8 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
 
   return {
     prepare(key, analysisDrivers, preferredDriver) {
+      pitSelection = undefined;
+      pitNote.hidden = true;
       pending?.abort();
       pending = undefined;
       pacePending?.abort();
@@ -418,6 +448,10 @@ export function createTyreStrategy({ request, options, driverCode, lapTime, lapT
       controls.hidden = true;
       result.hidden = true;
       showStatus();
+    },
+    focusPit(driver, lap) {
+      pitNote.hidden = true;
+      pitSelection = { driver, lap };
     },
     open,
   };

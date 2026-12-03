@@ -53,7 +53,7 @@
   <main>
     <div class="workspace">
       <header class="workspace-heading">
-        <h1 id="view-title">Session Overview</h1>
+        <h1 id="view-title" tabindex="-1">Session Overview</h1>
         <p class="intro" id="view-intro">Explore timing, classification and conditions from historical Formula 1 sessions.</p>
         <div class="workspace-share">
           <button type="button" class="secondary" id="share-analysis" disabled>Copy link</button>
@@ -349,6 +349,7 @@
             <div><dt>SECTOR 3</dt><dd id="analysis-sector-3"></dd><dd id="analysis-sector-delta-3" class="analysis-sector-delta"></dd></div>
           </dl>
           <div class="analysis-detail-actions">
+            <button id="analysis-telemetry" class="secondary" type="button">Open in Telemetry</button>
             <button id="analysis-compare" class="secondary" type="button">Compare This Lap</button>
             <span id="analysis-compare-note" hidden>Comparison requires a lap with a recorded start and another eligible driver.</span>
             <span id="analysis-sector-reference" class="analysis-sector-reference" hidden></span>
@@ -362,6 +363,7 @@
         </div>
         <div class="analysis-status">
           <p id="tyre-status" role="status" hidden></p>
+          <p id="tyre-pit-note" role="status" hidden></p>
           <button id="tyre-retry" class="secondary" type="button" hidden>Retry</button>
         </div>
         <section id="tyre-result" class="card" aria-label="Tyre stint timeline" hidden>

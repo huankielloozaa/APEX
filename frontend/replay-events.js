@@ -24,7 +24,7 @@ function span(className, text) {
   return element;
 }
 
-export function createReplayEvents({ request, driverLabel, onJump }) {
+export function createReplayEvents({ request, driverLabel, onJump, canAnalyze, openLap, openStint }) {
   const filter = document.getElementById("replay-event-filter");
   const list = document.getElementById("replay-event-list");
   const timeline = document.getElementById("replay-event-timeline");
@@ -128,6 +128,26 @@ export function createReplayEvents({ request, driverLabel, onJump }) {
         onJump(index, time);
       };
       item.append(action);
+      if (followed) {
+        const links = document.createElement("div");
+        links.className = "replay-event-actions";
+        const addAction = (label, kind, navigate) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary";
+          button.textContent = label;
+          button.setAttribute("aria-label", label + " for " + message + ", " + details[0]);
+          button.dataset.event = identity + "/" + kind;
+          button.onclick = navigate;
+          links.append(button);
+        };
+        const driver = followed;
+        if (canAnalyze(driver)) addAction("Open in Lap Analysis", "lap", () => openLap(driver, event));
+        if (event.kind === "pit" && event.lap_number) {
+          addAction("Open in Tyre Strategy", "stint", () => openStint(driver, event.lap_number));
+        }
+        if (links.childElementCount) item.append(links);
+      }
 
       const key = event.kind + "/" + index;
       if (index >= 0 && !markers.has(key)) {
@@ -152,7 +172,10 @@ export function createReplayEvents({ request, driverLabel, onJump }) {
     list.replaceChildren(...rows);
     updateCursor(activeIndex);
     list.hidden = !rows.length;
-    if (focused) rows.find((row) => row.firstChild.dataset.event === focused)?.firstChild.focus({ preventScroll: true });
+    if (focused) {
+      Array.from(list.querySelectorAll("button")).find((button) => button.dataset.event === focused)
+        ?.focus({ preventScroll: true });
+    }
   }
 
   async function follow(driver) {

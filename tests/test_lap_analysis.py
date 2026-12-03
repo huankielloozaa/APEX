@@ -9,9 +9,9 @@ def test_driver_lap_analysis_reuses_session_laps_and_preserves_missing_times(cli
     response = api.get("/api/v1/sessions/42/drivers/16/laps")
     assert response.status_code == 200
     assert response.json() == {"stale": False, "laps": [
-        {"lap_number": 1, "lap_duration": 83.0, "sectors": [25.123, None, 29.456]},
-        {"lap_number": 2, "lap_duration": 85.0, "sectors": [None, None, None]},
-        {"lap_number": 3, "lap_duration": 84.0, "sectors": [None, None, None]},
-        {"lap_number": 4, "lap_duration": None, "sectors": [None, None, None]},
+        {"lap_number": 1, "date_start": None, "lap_duration": 83.0, "sectors": [25.123, None, 29.456]},
+        {"lap_number": 2, "date_start": "2024-06-02T13:02:00Z", "lap_duration": 85.0, "sectors": [None, None, None]},
+        {"lap_number": 3, "date_start": "2024-06-02T13:00:00Z", "lap_duration": 84.0, "sectors": [None, None, None]},
+        {"lap_number": 4, "date_start": "2024-06-02T13:00:00Z", "lap_duration": None, "sectors": [None, None, None]},
     ]}
     assert len(calls) == count
